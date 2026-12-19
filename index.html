@@ -1,0 +1,692 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#064b91">
+  <title>How Should a Model Remember the Past? · Jeongwan Shin</title>
+  <link rel="icon" href="assets/dgist.png">
+  <link rel="stylesheet" href="styles.css?v=87">
+</head>
+<body>
+  <div class="shell" id="shell">
+    <header class="app-header"><span class="presentation-name">How Should a Model Remember the Past?</span><span class="header-separator"></span><span>Jeongwan Shin</span></header>
+
+    <main id="deck" class="deck" aria-label="How Should a Model Remember the Past? slides">
+
+      <!-- Cover -->
+      <section class="slide cover" data-title="Cover">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body">
+          <div class="cover-main">
+            <h1>How Should a Model<br>Remember the Past?</h1>
+            <p class="cover-subtitle">From RNNs and Transformers to Mamba and Hybrid LLMs</p>
+            <div class="presenter">
+              <p class="presenter-name">Jeongwan Shin</p>
+              <img class="lab-wordmark" src="assets/lab-text.png" alt="IRSLAB">
+            </div>
+          </div>
+          <div class="affiliation">Daegu Gyeongbuk Institute of Science and Technology (DGIST)
+Department of Electrical Engineering &amp; Computer Science</div>
+        </div>
+      </section>
+
+      <!-- Contents -->
+      <section class="slide" data-title="Contents">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body">
+          <p class="eyebrow">How Should a Model Remember the Past?</p>
+          <h2 class="slide-title">Contents</h2>
+          <div class="contents-list six">
+            <button class="contents-row" data-goto="overview"><span class="contents-num">01</span><span class="contents-copy"><strong>Research on Remembering Long Sequences</strong><small>Two lines of research: RNNs and Transformers</small></span><span class="contents-page"></span></button>
+            <button class="contents-row" data-goto="mamba"><span class="contents-num">02</span><span class="contents-copy"><strong>State Space Models and Mamba</strong><small>The input decides what to keep, write and read</small></span><span class="contents-page"></span></button>
+            <button class="contents-row" data-goto="rnn"><span class="contents-num">03</span><span class="contents-copy"><strong>How RNN Memory Fades</strong><small>The forward pass and the decay of the hidden state</small></span><span class="contents-page"></span></button>
+            <button class="contents-row" data-goto="attn"><span class="contents-num">04</span><span class="contents-copy"><strong>How Transformers Keep Memory</strong><small>The KV cache keeps every past word</small></span><span class="contents-page"></span></button>
+            <button class="contents-row" data-goto="methods"><span class="contents-num">05</span><span class="contents-copy"><strong>Attention Mechanisms</strong><small>Remembering the past with less memory</small></span><span class="contents-page"></span></button>
+            <div class="contents-row"><span class="contents-num">06</span><span class="contents-copy"><strong>Hybrid LLMs</strong><small>Using both kinds of memory in one model</small></span><span class="contents-page"></span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Overall evolution -->
+      <section class="slide" id="sec-overview" data-title="Overall Evolution">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body">
+          <p class="eyebrow">Overview · The Big Picture</p>
+          <h2 class="slide-title">Two Independent Lines of Research, One Meeting Point</h2>
+          <div class="evo-wrap"><svg id="evo" class="evo" viewBox="0 0 1720 610" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Evolution map from RNNs and Transformers to Mamba"></svg></div>
+          <ul class="takeaways">
+            <li data-step="7">Solid: direct architectural development. Dashed: research motivation or mathematical link.</li>
+            <li data-step="8">Next: what problem each era was trying to solve.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- The two architectures are moving closer -->
+      <section class="slide" data-title="Moving Closer">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body">
+          <p class="eyebrow">Recent LLM Architectures</p>
+          <h2 class="slide-title">Two Architectures, Moving Toward Each Other</h2>
+          <p class="lead">Missing from the first map: <b>KV-cache optimization</b> in Transformers and <b>hybrid</b> LLM architectures.</p>
+          <div class="converge">
+            <article class="trend trend-attn" data-step="1">
+              <p class="trend-kicker">Transformer line</p>
+              <h3>Compress and keep the past</h3>
+              <p>Shrink the KV cache: fewer KV heads, smaller KV features, fewer tokens, a compressed time axis.</p>
+              <div class="chips"><span>MQA</span><span>GQA</span><span>MLA</span><span>DSA</span><span>CSA / HCA</span></div>
+            </article>
+            <div class="converge-arrow arrow-right" data-step="3" aria-hidden="true"></div>
+            <article class="trend trend-hybrid" data-step="3">
+              <p class="trend-kicker">Hybrid LLMs</p>
+              <h3>Combine both in one model</h3>
+              <p>Mix recurrent layers (fixed-size state) with a few attention layers (KV cache).</p>
+              <div class="chips"><span>Griffin</span><span>Jamba</span><span>Nemotron 3</span><span>Qwen3.5</span></div>
+            </article>
+            <div class="converge-arrow arrow-left" data-step="3" aria-hidden="true"></div>
+            <article class="trend trend-ssm" data-step="2">
+              <p class="trend-kicker">RNN · Mamba line</p>
+              <h3>Store and retrieve precisely</h3>
+              <p>Make a fixed-size state forget, correct and recall information more accurately.</p>
+              <div class="chips"><span>LRU</span><span>RG-LRU</span><span>Mamba-2</span><span>Gated DeltaNet</span><span>Mamba-3</span></div>
+            </article>
+          </div>
+          <ul class="takeaways">
+            <li data-step="4">Two architectures that started from opposite directions are getting closer.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Extended evolution map -->
+      <section class="slide" data-title="Extended Map">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body">
+          <p class="eyebrow">Overview · Extending the Map</p>
+          <h2 class="slide-title">Adding the KV-Cache Line and Hybrid LLMs</h2>
+          <div class="evo-wrap"><svg id="evo2" class="evo" viewBox="0 0 1720 604" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Extended evolution map with KV-cache compression, linear attention, state space models, and hybrid LLMs"></svg></div>
+          <ul class="takeaways">
+            <li data-step="6">A conceptual map: dashed lines are design links rather than direct lineage.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Four research directions -->
+      <section class="slide" data-title="Four Directions">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body">
+          <p class="eyebrow">Four Research Directions</p>
+          <h2 class="slide-title">Each Direction Asks One Question About Memory</h2>
+          <div class="directions" role="table" aria-label="Research directions and their core questions">
+            <div class="dir-head" role="row"><span role="columnheader">Research direction</span><span role="columnheader">Core question</span><span role="columnheader">Memory of the past</span><span role="columnheader">Examples</span></div>
+            <div class="dir-row dir-rnn" role="row" data-step="1">
+              <span class="dir-name" role="cell">Long-Range Recurrence</span>
+              <span class="dir-q" role="cell">Can a recurrent state keep the past from fading?</span>
+              <span class="dir-mem" role="cell"><i class="glyph fade" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i><span class="dir-vs"><span><strong>RNN</strong> Memory decay,<br>vanishing gradients</span><span><strong>Mamba</strong> Input decides what to keep</span></span></span>
+              <span class="dir-ex" role="cell">RNN · LSTM · GRU · S4 · LRU · Mamba</span>
+            </div>
+            <div class="dir-row dir-attn" role="row" data-step="2">
+              <span class="dir-name" role="cell">KV Cache Compression</span>
+              <span class="dir-q" role="cell">Can we store the past with less memory?</span>
+              <span class="dir-mem" role="cell"><i class="glyph grow" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b></i>Grows with length; compress heads → features → tokens → time</span>
+              <span class="dir-ex" role="cell">MQA · GQA · MLA · DSA · CSA/HCA</span>
+            </div>
+            <div class="dir-row dir-ssm" role="row" data-step="3">
+              <span class="dir-name" role="cell">Recurrent Memory</span>
+              <span class="dir-q" role="cell">Can we store the past in a fixed-size state?</span>
+              <span class="dir-mem" role="cell"><i class="glyph fixed" aria-hidden="true"><b></b></i>Fixed size; accumulate → forget → correct</span>
+              <span class="dir-ex" role="cell">Linear Attention · GLA · Mamba-2 · DeltaNet · Gated DeltaNet</span>
+            </div>
+            <div class="dir-row dir-hybrid" role="row" data-step="4">
+              <span class="dir-name" role="cell">Hybrid Architecture</span>
+              <span class="dir-q" role="cell">Can we use both kinds of memory together?</span>
+              <span class="dir-mem" role="cell"><i class="glyph both" aria-hidden="true"><b></b><b></b><b></b><b></b></i>Both, mixed across layers (e.g., 3 : 1)</span>
+              <span class="dir-ex" role="cell">Griffin · Jamba · Nemotron 3 · Qwen3.5</span>
+            </div>
+          </div>
+          <ul class="takeaways">
+            <li data-step="5">All four ask the same thing: how should a model remember the past?</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="slide" id="sec-mamba" data-title="Mamba: Two Branches">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body simple">
+          <p class="eyebrow">State Space Models · Mamba</p>
+          <h2 class="slide-title">Mamba Has Two Branches</h2>
+          <div class="two">
+            <svg id="mamba-two" class="fig" viewBox="0 0 480 480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Mamba block: left branch Linear, Conv1D, SiLU and selective SSM; right branch Linear and SiLU; the two are multiplied and go through a last Linear"></svg>
+            <div class="two-cards">
+              <div class="bc mem" data-step="2"><h3>Left branch: the memory</h3><span class="m">u<sub>t</sub> = <u>SiLU</u>( <u>Conv1D</u>( W<sub>u</sub> x )<sub>t</sub> )</span><span class="m">y<sub>t</sub> = <u>SelectiveSSM</u>( u )<sub>t</sub></span><p>Looks at nearby words, then keeps, writes and reads.</p></div>
+              <div class="bc gate" data-step="3"><h3>Right branch: the gate</h3><span class="m">z<sub>t</sub> = <u>SiLU</u>( W<sub>z</sub> x<sub>t</sub> )</span><p>Sets how much of each feature passes. It never touches the memory.</p></div>
+              <div class="bc out" data-step="4"><h3>Output: multiply the two</h3><span class="m">o<sub>t</sub> = W<sub>o</sub> ( y<sub>t</sub> ⊙ z<sub>t</sub> )</span></div>
+            </div>
+          </div>
+          <div class="slide-refs"><span class="slide-ref">A. Gu and T. Dao, “Mamba: Linear-Time Sequence Modeling with Selective State Spaces,” <i>COLM</i>, 2024.</span></div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Mamba: Conv1D">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body simple">
+          <p class="eyebrow">State Space Models · Mamba, left branch</p>
+          <h2 class="slide-title">Conv1D Mixes in the Nearby Words</h2>
+          <p class="lead chain"><span class="m">a<sub>t</sub> = W<sub>u</sub> x<sub>t</sub></span><i>→</i><span class="m">c<sub>t</sub> = <u>Conv1D</u>( a )<sub>t</sub></span><i>→</i><span class="m"><b class="cu">u<sub>t</sub></b> = <u>SiLU</u>( c<sub>t</sub> )</span></p>
+          <svg id="mamba-conv" class="fig wide-fig" viewBox="0 0 1250 456" preserveAspectRatio="xMidYMid meet" role="img" aria-label="A window of four words slides along The keys on the table near and gives one mixed value per word"></svg><span data-step="1" hidden></span><span data-step="2" hidden></span><span data-step="3" hidden></span><span data-step="4" hidden></span><span data-step="5" hidden></span><span data-step="6" hidden></span><span data-step="7" hidden></span><span data-step="8" hidden></span><span data-step="9" hidden></span>
+          <ul class="takeaways">
+            <li data-step="10"><span class="m"><b class="cu">u<sub>t</sub></b></span> sees only 4 words. It goes into the SSM, which keeps the older ones.</li>
+          </ul>
+          <div class="slide-refs"><span>Example weights, window of 4 as in Mamba. A real model has an embedding before W<sub>u</sub>, and a<sub>t</sub> has many numbers, not one.</span></div>
+          
+        </div>
+      </section>
+
+      <section class="slide" data-title="Mamba: Input Sets the Weights">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body simple">
+          <p class="eyebrow">State Space Models · Mamba, left branch</p>
+          <h2 class="slide-title">The Input Sets Keep, Write and Read</h2>
+          <p class="lead"><span class="m">Δ<sub>t</sub> = <u>softplus</u>( W<sub>Δ</sub> <b class="cu">u<sub>t</sub></b> + b<sub>Δ</sub> )</span><span class="m"><b class="ck"><span class="ov">A</span><sub>t</sub></b> = e<sup>Δ<sub>t</sub>A</sup></span><span class="m"><b class="cw"><span class="ov">B</span><sub>t</sub></b> ≈ Δ<sub>t</sub> W<sub>B</sub> <b class="cu">u<sub>t</sub></b></span><span class="m"><b class="cr">C<sub>t</sub></b> = W<sub>C</sub> <b class="cu">u<sub>t</sub></b></span></p>
+          <svg id="mamba-set" class="fig wide-fig" viewBox="0 0 1250 462" preserveAspectRatio="xMidYMid meet" role="img" aria-label="The input u sets the keep, write and read values one operation at a time, first for keys and then for on"></svg><span data-step="1" hidden></span><span data-step="2" hidden></span><span data-step="3" hidden></span><span data-step="4" hidden></span><span data-step="5" hidden></span><span data-step="6" hidden></span><span data-step="7" hidden></span><span data-step="8" hidden></span>
+          <ul class="takeaways">
+            <li data-step="9">“keys” gets a big step and writes. “on” gets a small step and keeps.</li>
+          </ul>
+          <div class="slide-refs"><span>Example weights: W<sub>Δ</sub> = 20, b<sub>Δ</sub> = −5, W<sub>B</sub> = W<sub>C</sub> = 3, A = −1. Results rounded to 2 decimals.</span></div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Mamba: Keep, Write, Read">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body simple">
+          <p class="eyebrow">State Space Models · Mamba, left branch</p>
+          <h2 class="slide-title">Selective SSM: Keep, Write, Read</h2>
+          <p class="lead"><span class="m">H<sub>t</sub> = <b class="ck"><span class="ov">A</span><sub>t</sub></b> H<sub>t−1</sub> + <b class="cw"><span class="ov">B</span><sub>t</sub></b> <b class="cu">u<sub>t</sub></b></span><span class="m">y<sub>t</sub> = <b class="cr">C<sub>t</sub></b> H<sub>t</sub></span></p>
+          <svg id="mamba-mem" class="fig wide-fig" viewBox="0 0 1250 470" preserveAspectRatio="xMidYMid meet" role="img" aria-label="The old memory is multiplied by the keep value, the new input by the write value, the two are added, and the read value gives the output"></svg><span data-step="1" hidden></span><span data-step="2" hidden></span><span data-step="3" hidden></span><span data-step="4" hidden></span><span data-step="5" hidden></span><span data-step="6" hidden></span><span data-step="7" hidden></span><span data-step="8" hidden></span><span data-step="9" hidden></span>
+          <ul class="takeaways">
+            <li data-step="10">“keys” has left the Conv1D window, but the memory still holds it: 0.50 → 0.45.</li>
+          </ul>
+          <div class="slide-refs"><span>Same example weights, one state. The skip term D u<sub>t</sub> is left out.</span></div>
+          
+        </div>
+      </section>
+
+      <section class="slide" data-title="Mamba: Three States">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body simple">
+          <p class="eyebrow">State Space Models · Mamba, left branch</p>
+          <h2 class="slide-title">Three States: Each One Forgets at Its Own Speed</h2>
+          <p class="lead"><span class="m"><b class="ck"><span class="ov">A</span><sub>t</sub></b> = e<sup>Δ<sub>t</sub>A</sup></span><span>One step Δ<sub>t</sub>, but three values of A, so N = 3</span></p>
+          <svg id="mamba-three" class="fig wide-fig" viewBox="0 0 1250 470" preserveAspectRatio="xMidYMid meet" role="img" aria-label="The same sentence with three states: the slow one keeps keys, the fast one forgets it"></svg><span data-step="1" hidden></span><span data-step="2" hidden></span><span data-step="3" hidden></span><span data-step="4" hidden></span><span data-step="5" hidden></span><span data-step="6" hidden></span><span data-step="7" hidden></span><span data-step="8" hidden></span><span data-step="9" hidden></span>
+          <ul class="takeaways">
+            <li data-step="10">The slow state still holds “keys”. The fast state has mostly let it go.</li>
+          </ul>
+          <div class="slide-refs"><span>Same u<sub>t</sub> and Δ<sub>t</sub> as the last page. Example weights: W<sub>B</sub> = (3, 2, 4), W<sub>C</sub> = (3, 2, 1). Mamba uses N = 16. D u<sub>t</sub> is left out.</span></div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Mamba: The Gate">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body simple">
+          <p class="eyebrow">State Space Models · Mamba, right branch</p>
+          <h2 class="slide-title">The Gate Decides How Much Passes</h2>
+          <p class="lead"><span class="m">z<sub>t</sub> = <u>SiLU</u>( W<sub>z</sub> x<sub>t</sub> )</span><span>One number per feature, from the current word</span></p>
+          <div class="gt">
+            <span></span><span class="gh" data-step="1">SSM output <span class="m">y<sub>t</sub></span></span><span class="gh" style="text-align:center" data-step="2">Gate <span class="m">z<sub>t</sub></span></span><span class="gh" data-step="3">Passes on <span class="m">y<sub>t</sub> ⊙ z<sub>t</sub></span></span><span></span>
+            <span data-step="1">Feature 1</span><span class="br" data-step="1"><i style="width:15.30cqw"></i>0.9</span><span class="zv" data-step="2">× 1.0</span><span class="br r" data-step="3"><i style="width:15.30cqw"></i>0.9</span><span class="ef" data-step="3" style="color:#3c7437">Keep</span>
+            <span data-step="1">Feature 2</span><span class="br" data-step="1"><i style="width:13.60cqw"></i>0.8</span><span class="zv" data-step="2">× 0.1</span><span class="br r" data-step="4"><i style="width:1.36cqw"></i>0.08</span><span class="ef" data-step="4" style="color:#96600b">Weaken</span>
+            <span data-step="1">Feature 3</span><span class="br" data-step="1"><i style="width:11.90cqw"></i>0.7</span><span class="zv" data-step="2">× 0.0</span><span class="br r" data-step="5"><i style="width:0.00cqw"></i>0</span><span class="ef" data-step="5" style="color:#b4433a">Block</span>
+            <span data-step="1">Feature 4</span><span class="br" data-step="1"><i style="width:10.20cqw"></i>0.6</span><span class="zv" data-step="2">× 1.5</span><span class="br r" data-step="6"><i style="width:15.30cqw"></i>0.9</span><span class="ef" data-step="6" style="color:#1f6a97">Boost</span>
+          </div>
+          <ul class="takeaways">
+            <li data-step="7">SiLU can go above 1 (boost) or slightly below 0. A sigmoid stays between 0 and 1.</li>
+            <li data-step="8">Same job as the LSTM output gate: <span class="m">h<sub>t</sub> = o<sub>t</sub> ⊙ <u>tanh</u>( c<sub>t</sub> )</span></li>
+          </ul>
+          
+        </div>
+      </section>
+
+      <section class="slide" data-title="Mamba: Read vs. Gate">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body simple">
+          <p class="eyebrow">State Space Models · Mamba</p>
+          <h2 class="slide-title">Why Both a Read and a Gate?</h2>
+          <div id="cz" data-at="0">
+            <span class="tt" data-step="1">Memory <span class="m">H<sub>t</sub></span></span><span class="tt" data-step="2">Read <span class="m">C<sub>t</sub></span></span><span></span><span class="tt" data-step="2"><span class="m">y<sub>t</sub></span></span><span class="tt" data-step="3">Gate <span class="m">z<sub>t</sub></span></span><span></span><span class="tt" data-step="3"><span class="m">y<sub>t</sub> ⊙ z<sub>t</sub></span></span>
+            <span class="bx " style="grid-template-columns:repeat(3,auto)" data-step="1"><i class="">0.99</i><i class="off">0.65</i><i class="off">0.12</i><i class="">0.85</i><i class="off">0.42</i><i class="off">0.08</i></span><span class="bx c" style="grid-template-columns:repeat(1,auto)" data-step="2"><i class="">1</i><i class="">0</i><i class="">0</i></span><span class="op" data-step="2">=</span><span class="bx y" style="grid-template-columns:repeat(1,auto)" data-step="2"><i class="">0.99</i><i class="">0.85</i></span><span class="bx z" style="grid-template-columns:repeat(1,auto)" data-step="3"><i class="">× 1</i><i class="">× 0.1</i></span><span class="op" data-step="3">=</span><span class="bx r" style="grid-template-columns:repeat(1,auto)" data-step="3"><i class="">0.99</i><i class="">0.085</i></span>
+            <span class="cap" data-step="1">2 rows: features (D)<br>3 columns: states (N)</span><span class="cap" data-step="2">takes state 1</span><span></span><span></span><span class="cap" data-step="3">weakens feature 2</span><span></span><span></span>
+          </div>
+          <div class="cz-say">
+            <div class="bc" data-step="2"><p><span class="m">C<sub>t</sub></span> picks <b>which state to read</b>, inside each feature.</p></div>
+            <div class="bc gate" data-step="3"><p><span class="m">z<sub>t</sub></span> sets <b>how much of each feature passes</b>.</p></div>
+          </div>
+          <ul class="takeaways">
+            <li data-step="4">Neither one changes the memory <span class="m">H<sub>t</sub></span>. Δ<sub>t</sub> and B<sub>t</sub> do that.</li>
+          </ul>
+          
+        </div>
+      </section>
+
+      <section class="slide" data-title="Mamba: Just a Gated RNN?">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body simple">
+          <p class="eyebrow">State Space Models · Mamba and RNN gates</p>
+          <h2 class="slide-title">Isn’t This Just a Gated RNN?</h2>
+          <div class="two">
+            <svg id="mamba-again" class="fig" viewBox="0 0 480 480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="The Mamba block again, with the selective SSM highlighted"></svg>
+            <div class="two-cards">
+              <div class="bc mem" data-step="2"><h3>Mamba: selective SSM</h3><span class="m">H<sub>t</sub> = <b class="ck"><span class="ov">A</span><sub>t</sub></b> H<sub>t−1</sub> + <b class="cw"><span class="ov">B</span><sub>t</sub></b> <b class="cu">u<sub>t</sub></b></span><p><b class="ck">Keep</b> and <b class="cw">Write</b> come from the input.</p></div>
+              <div class="bc gate" data-step="3"><h3>Classical gated RNN</h3><span class="m">H<sub>t</sub> = <b class="ck">f<sub>t</sub></b> ⊙ H<sub>t−1</sub> + <b class="cw">i<sub>t</sub></b> ⊙ <b class="cu">u<sub>t</sub></b></span><p><b class="ck">Forget gate</b> and <b class="cw">input gate</b> come from the input.</p></div>
+              <div class="ask" data-step="4">From what we have seen so far, they look the same.<br><b>So what is the difference?</b></div>
+            </div>
+          </div>
+          <div class="slide-refs"><span>Linear form of the gated RNN: no tanh, and the gates see only the input. LSTM and GRU gates also see H<sub>t−1</sub>.</span></div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Mamba: Theorem 1">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body simple">
+          <p class="eyebrow">State Space Models · Mamba and RNN gates</p>
+          <h2 class="slide-title">The Mamba Paper Says It Too</h2>
+          <div class="pap" id="pap" data-at="0">
+            <div class="full"><img src="assets/mamba-theorem1.png" alt="Section 3.5.1 of the Mamba paper, Connection to Gating Mechanisms, with Theorem 1"><i class="hl a"></i><i class="hl b"></i><span data-step="1" hidden></span><span data-step="2" hidden></span></div>
+            <div class="expl">
+              <div class="crop"><img src="assets/mamba-theorem1.png" alt="Theorem 1 of the Mamba paper"></div>
+              <div class="ex2">
+                <div class="pt"><span class="rh">Setting</span><span class="rh">Value</span><span class="rh">Meaning</span>
+                  <span data-step="3"><span class="m">N</span></span><span data-step="3">1</span><span data-step="3">One state per channel</span><span data-step="3"><span class="m">A</span></span><span data-step="3">−1</span><span data-step="3">How fast the state fades</span><span data-step="3"><span class="m">B</span></span><span data-step="3">1</span><span data-step="3">How the input enters</span><span data-step="4"><span class="m">s<sub>Δ</sub></span></span><span data-step="4">Linear(x)</span><span data-step="4">Made from the input</span><span data-step="4"><span class="m">τ<sub>Δ</sub></span></span><span data-step="4">softplus</span><span data-step="4">Keeps Δ above 0</span></div>
+                <div class="dv">
+                  <div data-step="5"><b class="ck">Keep</b><span class="m"><span class="ov">A</span><sub>t</sub> = e<sup>−Δ<sub>t</sub></sup> = 1 − <u>σ</u>( <u>Linear</u>( x<sub>t</sub> ) )</span></div>
+                  <div data-step="6"><b class="cw">Write</b><span class="m"><span class="ov">B</span><sub>t</sub> = 1 − e<sup>−Δ<sub>t</sub></sup> = <u>σ</u>( <u>Linear</u>( x<sub>t</sub> ) )</span></div>
+                  <div class="fin" data-step="7"><span class="m">h<sub>t</sub> = <b class="ck">(1 − g<sub>t</sub>)</b> h<sub>t−1</sub> + <b class="cw">g<sub>t</sub></b> x<sub>t</sub></span><p><b class="ck">forget gate 1 − g<sub>t</sub></b><b class="cw">input gate g<sub>t</sub></b></p></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <ul class="takeaways">
+            <li data-step="8">Looks familiar? It is a gated linear RNN with the forget and input gates tied together.</li>
+          </ul>
+          <div class="slide-refs"><span class="slide-ref">A. Gu and T. Dao, “Mamba: Linear-Time Sequence Modeling with Selective State Spaces,” <i>COLM</i>, 2024, Sec. 3.5.1.</span></div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="RNN and SSM: Starting Points">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body simple">
+          <p class="eyebrow">State Space Models · Discretization</p>
+          <h2 class="slide-title">A Discretized SSM Is a Linear RNN</h2>
+          <div class="sm">
+            <div class="bc gate" data-step="1"><h3>Linear RNN</h3><p>Starts from steps</p><div class="big"><span class="m">h<sub>t</sub> = <b class="ck">W<sub>h</sub></b> h<sub>t−1</sub> + <b class="cw">W<sub>x</sub></b> x<sub>t</sub></span></div></div>
+            <span class="eq1" data-step="3">=</span>
+            <div class="bc mem" data-step="2"><h3>SSM <small class="zo" data-step="3">discretized with step Δ (ZOH)</small></h3><p>Starts from time: <span class="m">dh/dt = A h + B x</span></p><div class="big" data-step="3"><span class="m">h<sub>t</sub> = <b class="ck"><span class="ov">A</span></b> h<sub>t−1</sub> + <b class="cw"><span class="ov">B</span></b> x<sub>t</sub></span></div></div>
+            <div class="val" data-step="4"><span class="m"><b class="ck">W<sub>h</sub></b> = 0.9</span><span class="m"><b class="cw">W<sub>x</sub></b> = 1</span></div><span class="eq1" data-step="4">=</span>
+            <div class="val" data-step="4"><span class="m"><b class="ck"><span class="ov">A</span></b> = e<sup>ΔA</sup> = 0.9</span><span class="m"><b class="cw"><span class="ov">B</span></b> = ∫<sub class="lim">0</sub><sup class="lim">Δ</sup> e<sup>sA</sup> B ds = 1</span></div>
+          </div>
+          <div class="run">
+            <span class="rl" data-step="5">Input <span class="m">x<sub>t</sub></span></span><span class="in" data-step="5">1</span><span class="in" data-step="5">0</span><span class="in" data-step="5">0</span><span class="in" data-step="5">1</span><span class="same" data-step="7">Exactly the same</span>
+            <span class="rl" data-step="5">RNN <span class="m">h<sub>t</sub></span></span><span class="a" data-step="5">1.00</span><span class="a" data-step="5">0.90</span><span class="a" data-step="5">0.81</span><span class="a" data-step="5">1.73</span><span class="gr" data-step="7"><span class="m">∂h<sub>4</sub>/∂h<sub>1</sub></span> = 0.9³ = 0.73</span>
+            <span class="rl" data-step="6">SSM <span class="m">h<sub>t</sub></span></span><span class="b" data-step="6">1.00</span><span class="b" data-step="6">0.90</span><span class="b" data-step="6">0.81</span><span class="b" data-step="6">1.73</span><span class="gr" data-step="7"><span class="m">∂h<sub>4</sub>/∂h<sub>1</sub></span> = 0.9³ = 0.73</span>
+          </div>
+          <ul class="takeaways">
+            <li data-step="8">Same states, same gradient through time. Only the way we write the weights is different.</li>
+          </ul>
+          <div class="slide-refs"><span>Example: A = −1, B = 10, Δ = 0.105. One limit: for one real state, e<sup>ΔA</sup> is always positive, but W<sub>h</sub> can be negative.</span></div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Why Continuous Time?">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body simple">
+          <p class="eyebrow">State Space Models · Discretization</p>
+          <h2 class="slide-title">So Why Start from Continuous Time?</h2>
+          <svg id="rate-fig" class="fig wide-fig" viewBox="0 0 1250 480" preserveAspectRatio="xMidYMid meet" role="img" aria-label="A radar sampled at 10 Hz and then at 20 Hz. After one second the SSM keeps 0.37 at both rates; a fixed weight of 0.9 keeps 0.35 and then 0.12"></svg><span data-step="1" hidden></span><span data-step="2" hidden></span><span data-step="3" hidden></span><span data-step="4" hidden></span><span data-step="5" hidden></span>
+          <ul class="takeaways">
+            <li data-step="6">The SSM only changes Δ and keeps the same memory. The fixed weight now forgets too fast.</li>
+          </ul>
+          <div class="slide-refs"><span>Example with A = −1, with no new training. Weights are shown to 3 decimals.</span></div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Mamba: The Step Depends on the Input">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body simple">
+          <p class="eyebrow">State Space Models · Mamba and RNN gates</p>
+          <h2 class="slide-title">Mamba: The Input Sets the Step Size</h2>
+          <div class="stp">
+            <div class="bc out" data-step="1"><h3>Earlier SSMs</h3><span class="m">Δ</span><p>Learned, then the same for every word</p></div><span class="ar" data-step="2">→</span><div class="bc mem" data-step="2"><h3>Mamba</h3><span class="m">Δ<sub>t</sub> = <u>softplus</u>( W<sub>Δ</sub> <b class="cu">u<sub>t</sub></b> + b<sub>Δ</sub> )</span><p>A new step for every word</p></div>
+          </div>
+          <div class="g3">
+            <span></span><span class="gh a" data-step="3">Gated linear RNN</span><span class="gh b" data-step="3">Mamba</span>
+            <span class="rn" data-step="3">How the gate is made</span><span class="c a" data-step="3">Directly, with a sigmoid</span><span class="c b" data-step="3">Through the step size Δ<sub>t</sub></span>
+            <span class="rn ck" data-step="4">Keep</span><span class="c a" data-step="4"><span class="m"><b class="ck">f<sub>t</sub></b></span></span><span class="c b" data-step="4"><span class="m"><b class="ck">e<sup>Δ<sub>t</sub>A</sup></b></span></span>
+            <span class="rn cw" data-step="5">Write</span><span class="c a" data-step="5"><span class="m"><b class="cw">i<sub>t</sub></b> ⊙ <b class="cu">u<sub>t</sub></b></span></span><span class="c b" data-step="5"><span class="m"><b class="cw"><span class="ov">B</span><sub>t</sub></b> <b class="cu">u<sub>t</sub></b></span></span>
+            <span class="rn" data-step="6">One gate controls</span><span class="c a" data-step="6">One number</span><span class="c b" data-step="6">N states, each with its own speed A</span>
+          </div>
+          <ul class="takeaways">
+            <li data-step="7">Both are gated and linear. Mamba gets its gate from discretization.</li>
+          </ul>
+          <div class="slide-refs"><span>Δ<sub>t</sub> is a learned step size, not real clock time.</span></div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="RNN and SSM: The Whole Picture">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body simple">
+          <p class="eyebrow">State Space Models · Mamba and RNN gates</p>
+          <h2 class="slide-title">Two Links Between RNNs and SSMs</h2>
+          <div class="map4">
+            <span></span><span class="mh" data-step="1">RNN</span><span></span><span class="mh" data-step="1">SSM</span>
+            <span class="rn" data-step="1">Same weights<br>for every input</span><div class="nd a" data-step="1"><h3>Linear RNN</h3><span class="m">W<sub>h</sub> h<sub>t−1</sub> + W<sub>x</sub> x<sub>t</sub></span></div><div class="lk" data-step="2"><b>Discretization</b><i></i></div><div class="nd b" data-step="1"><h3>SSM</h3><span class="m">dh/dt = A h + B x</span></div>
+            <span></span><span class="dn" data-step="3">↓ &nbsp;add input-dependent gates</span><span></span><span class="dn" data-step="3">↓ &nbsp;let the input set Δ, B, C</span>
+            <span class="rn" data-step="3">Weights depend<br>on the input</span><div class="nd a" data-step="3"><h3>Gated linear RNN</h3><span class="m">f<sub>t</sub> ⊙ h<sub>t−1</sub> + i<sub>t</sub> ⊙ u<sub>t</sub></span></div><div class="lk" data-step="4"><b>Input-dependent<br>discretization</b><i></i></div><div class="nd b" data-step="3"><h3>Mamba (selective SSM)</h3><span class="m">e<sup>Δ<sub>t</sub>A</sup> h<sub>t−1</sub> + <span class="ov">B</span><sub>t</sub> u<sub>t</sub></span></div>
+          </div>
+          <ul class="takeaways">
+            <li data-step="5">Mamba is a structured gated linear RNN that comes from input-dependent discretization.</li>
+          </ul>
+          <div class="slide-refs"><span class="slide-ref">A. Gu and T. Dao, “Mamba: Linear-Time Sequence Modeling with Selective State Spaces,” <i>COLM</i>, 2024.</span></div>
+        </div>
+      </section>
+
+
+      <!-- RNN section -->
+      <section class="slide section" id="sec-rnn" data-title="RNN Section">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body"><div class="section-main">
+          <p class="section-index">03</p>
+          <h2>How RNN Memory Fades</h2>
+          <p class="section-sub">Can one fixed-size state carry the whole past?</p>
+        </div></div>
+      </section>
+
+      <section class="slide" data-title="I to Q · Encoder–Decoder">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body">
+          <p class="eyebrow">Recurrent Neural Networks · Encoder–Decoder</p>
+          <h2 class="slide-title">An RNN Turns I into Q, One Step at a Time</h2>
+          <p class="eq eq-wide" data-step="1"><span id="seq-eq"></span><span id="seq-caption"></span></p>
+          <div class="fig-wrap seq-wrap"><svg id="rnn-seq" class="fig" viewBox="0 0 1420 518" preserveAspectRatio="xMidYMid meet" role="img" aria-label="An encoder reads the I values 2, 3 and 4 into one hidden state; a decoder then writes the Q values 5, 6 and 7, feeding each output back in as the next input"></svg></div>
+          <span data-step="16" aria-hidden="true"></span><!-- last click of the figure -->
+          <div class="slide-refs">
+            <span class="slide-ref">K. Cho et al., “Learning Phrase Representations using RNN Encoder–Decoder for Statistical Machine Translation,” <i>EMNLP</i>, pp. 1724–1734, 2014.</span>
+            <button class="clickable ref-more" data-key="seq2seq">+2 papers</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Long-Term Dependency">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body">
+          <p class="eyebrow">Recurrent Neural Networks · Example</p>
+          <h2 class="slide-title">Long-Term Dependency: “is” or “are”?</h2>
+          <div class="dep">
+            <div data-step="1"><p class="dep-label">Short sequence</p>
+              <p class="dep-sent">The <b class="dep-key">keys</b> <span class="dep-blank"><b data-step="2">are</b></span> yours.</p></div>
+            <div data-step="3"><p class="dep-label">Long sequence</p>
+              <p class="dep-sent">The <b class="dep-key">keys</b> <span class="dep-gap">on the <u>table</u> near the <u>door</u> inside the <u>room</u></span> <span class="dep-blank"><b data-step="4">are</b></span> what you are looking for.</p></div>
+          </div>
+          <table class="dep-table" data-step="5">
+            <thead><tr><th></th><th>Short sequence</th><th>Long sequence</th></tr></thead>
+            <tbody>
+              <tr><th>Subject</th><td>keys (plural)</td><td>keys (plural)</td></tr>
+              <tr><th>Target verb</th><td>are</td><td>are</td></tr>
+              <tr><th>Words in between</th><td>0</td><td><strong>9</strong></td></tr>
+              <tr><th>Singular nouns in between</th><td>None</td><td><strong>table, door, room</strong></td></tr>
+            </tbody>
+          </table>
+          <ul class="takeaways">
+            <li data-step="6">The model must remember that “keys” is plural until it predicts the verb.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Keys · Short">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body">
+          <p class="eyebrow">Recurrent Neural Networks · Short Sentence</p>
+          <h2 class="slide-title">A Short Sentence Works: “The keys are yours.”</h2>
+          <p class="eq eq-wide" data-step="1"><span><i>y<sub>t</sub></i> = argmax softmax( <i>W<sub>y</sub></i> <i>s<sub>t</sub></i> )</span><span id="ko-caption"></span></p>
+          <div class="fig-wrap seq-wrap"><svg id="rnn-ko" class="fig" viewBox="0 0 1420 494" preserveAspectRatio="xMidYMid meet" role="img" aria-label="The encoder reads the Korean sentence, the decoder writes The, keys, are, yours; softmax gives are 97 percent"></svg></div>
+          <ul class="takeaways">
+            <li data-step="7">The clue is close, so the RNN still remembers that “keys” is plural.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Keys · Long">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body">
+          <p class="eyebrow">Recurrent Neural Networks · Long Sentence</p>
+          <h2 class="slide-title">A Long Sentence Fails: “The keys … <span class="wrong">is</span>”</h2>
+          <p class="eq eq-wide" data-step="1"><span><i>y<sub>t</sub></i> = argmax softmax( <i>W<sub>y</sub></i> <i>s<sub>t</sub></i> )</span><span id="long-caption"></span></p>
+          <div class="fig-wrap seq-wrap"><svg id="rnn-long" class="fig" viewBox="0 0 1420 494" preserveAspectRatio="xMidYMid meet" role="img" aria-label="With the same matrices and a long sentence, the number signal falls from 0.91 to minus 0.30 and softmax picks is"></svg></div>
+          <ul class="takeaways">
+            <li data-step="10">Same matrices, longer sentence: the memory of “keys” fades, and “room” decides.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Repeated tanh">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body">
+          <p class="eyebrow">Recurrent Neural Networks · Repeated tanh</p>
+          <h2 class="slide-title">Why Does the Memory Fade?</h2>
+          <p class="eq eq-wide" data-step="1"><span><i>h<sub>t</sub></i> = tanh( <i>h</i><sub><i>t</i>−1</sub> )</span><span id="tanh-caption"></span></p>
+          <div class="fig-wrap seq-wrap"><svg id="rnn-tanh" class="fig" viewBox="0 0 1420 478" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Applying tanh again and again to 1 gives 0.76, 0.64, 0.57, 0.51 and falls toward zero"></svg></div>
+          <ul class="takeaways">
+            <li data-step="6">What if we remove the nonlinear activation from the recurrent path?</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Vanilla vs Linear">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body">
+          <p class="eyebrow">Recurrent Neural Networks · Vanilla vs. Linear</p>
+          <h2 class="slide-title">Linear RNN: Remove tanh, and the Plural Signal Survives</h2>
+          <p class="eq eq-wide eq-pair" data-step="1"><span><b class="key-v">Vanilla</b> <i>h<sub>t</sub></i> = tanh( <i>W<sub>h</sub></i> <i>h</i><sub><i>t</i>−1</sub> + <i>W<sub>x</sub></i> <i>x<sub>t</sub></i> )</span><span><b class="key-l">Linear</b> <i>h<sub>t</sub></i> = <i>W<sub>h</sub></i> <i>h</i><sub><i>t</i>−1</sub> + <i>W<sub>x</sub></i> <i>x<sub>t</sub></i></span></p>
+          <div class="fig-wrap seq-wrap"><svg id="rnn-linear" class="fig" viewBox="0 0 1420 450" preserveAspectRatio="xMidYMid meet" role="img" aria-label="The number unit ends at minus 0.21 in the vanilla RNN and at 0.25 in the linear RNN, so only the linear RNN still predicts are"></svg></div>
+          <ul class="takeaways">
+            <li data-step="6">Same words, same weights. Without tanh, only interference is left.</li>
+          </ul>
+          <div class="slide-refs">
+            <span class="slide-ref">A. Orvieto et al., “Resurrecting Recurrent Neural Networks for Long Sequences,” <i>ICML</i>, 2023.</span>
+            <button class="clickable ref-more" data-key="linref">+1 paper</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Keys vs Key · Steps">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body">
+          <p class="eyebrow">Recurrent Neural Networks · A Cleaner Test</p>
+          <h2 class="slide-title">Change One Word, Then Compute Both</h2>
+          <p class="eq eq-wide" data-step="1"><span id="gap-eq"><i>h<sub>t</sub></i> = <span class="fn">tanh(</span> <i>h</i><sub><i>t</i>−1</sub> + <i>x<sub>t</sub></i> <span class="fn">)</span></span><span id="gap-caption"></span></p>
+          <div class="fig-wrap seq-wrap"><svg id="rnn-gap" class="fig" viewBox="0 0 1420 482" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Step by step: with tanh the gap between keys and key falls from 1.52 to 0.44, without tanh it stays 2.00"></svg></div>
+          <ul class="takeaways">
+            <li data-step="8">tanh removes the difference a little at every word. Addition alone keeps it.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Keys vs Key">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body">
+          <p class="eyebrow">Recurrent Neural Networks · A Cleaner Test</p>
+          <h2 class="slide-title">How Much of “keys” Is Left?</h2>
+          <p class="pair-sent" data-step="1"><span><b>A</b> The <em>keys</em> on the table near the door inside the room</span><span><b>B</b> The <em>key</em> on the table near the door inside the room</span></p>
+          <div class="fig-wrap seq-wrap"><svg id="rnn-dist" class="fig" viewBox="0 0 1420 436" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Number signal for keys minus number signal for key: vanilla falls from 1.52 to 0.44, linear stays at 2.00"></svg></div>
+          <ul class="takeaways">
+            <li data-step="6">With tanh, “keys” and “key” get harder to tell apart. Without it, the gap stays.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Recurrent Weight">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body">
+          <p class="eyebrow">Recurrent Neural Networks · Recurrent Weight</p>
+          <h2 class="slide-title">Does a Linear RNN Always Remember?</h2>
+          <p class="eq eq-wide" data-step="1"><span><i>h<sub>t</sub></i> = <i>W<sub>h</sub></i> <i>h</i><sub><i>t</i>−1</sub> &nbsp;⇒&nbsp; <i>h<sub>T</sub></i> = <i>W<sub>h</sub></i><sup><i>T</i>−2</sup> <i>h</i><sub>2</sub></span><span>So far the weight was exactly 1. What if it is not?</span></p>
+          <div class="fig-wrap seq-wrap"><svg id="rnn-weight" class="fig" viewBox="0 0 1420 392" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Signal after nine more words: 0.134 for weight 0.80, 0.387 for 0.90, 0.914 for 0.99, 1.000 for 1.00, 2.358 for 1.10"></svg></div>
+          <ul class="takeaways">
+            <li data-step="5">No. Below 1 the signal fades, above 1 it grows, and only 1 keeps it.</li>
+            <li data-step="6">A smaller signal is not a lost one: the output layer may still read it.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Why Add a Gate?">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body simple">
+          <p class="eyebrow">Recurrent Neural Networks · Gated Linear RNN</p>
+          <h2 class="slide-title">Why Add a Gate?</h2>
+          <p class="lead"><span data-step="2"><b class="cw">No gate</b> &nbsp;<span class="m">h<sub>t</sub> = h<sub>t−1</sub> + W<sub>x</sub> x<sub>t</sub></span></span><span data-step="4"><b class="cr">With a gate</b> &nbsp;<span class="m">h<sub>t</sub> = <b class="ck">f<sub>t</sub></b> ⊙ h<sub>t−1</sub> + (1 − <b class="ck">f<sub>t</sub></b>) ⊙ W<sub>x</sub> x<sub>t</sub></span></span></p>
+          <svg id="gate-why" class="fig wide-fig" viewBox="0 0 1250 462" preserveAspectRatio="xMidYMid meet" role="img" aria-label="The same sentence with and without a gate: without a gate the memory of keys falls from 1.00 to 0.25; with a gate it stays near 0.9"></svg><span data-step="1" hidden></span><span data-step="2" hidden></span><span data-step="3" hidden></span><span data-step="4" hidden></span><span data-step="5" hidden></span><span data-step="6" hidden></span>
+          <ul class="takeaways">
+            <li data-step="7">A fixed weight treats every word the same. A gate lets each word decide what to keep.</li>
+          </ul>
+          <div class="slide-refs">
+            <span class="slide-ref">S. De et al., “Griffin: Mixing Gated Linear Recurrences with Local Attention for Efficient Language Models,” <i>arXiv:2402.19427</i>, 2024.</span>
+            <button class="clickable ref-more" data-key="gatedref">+2 papers</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Architecture Comparison">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body">
+          <p class="eyebrow">Summary · Architecture Comparison</p>
+          <h2 class="slide-title">From Vanilla RNN to Mamba: What Changed?</h2>
+          <div class="fam">
+            <span></span><span class="fh f-van" data-step="1">Vanilla RNN<small>Recurrence</small></span><span class="fh f-lin" data-step="2">Linear RNN<small>Linearization</small></span><span class="fh f-rnn" data-step="3">Gated Linear RNN<small>Input-dependent gating</small></span><span class="fh f-ssm" data-step="4">Mamba<small>Selective state space</small></span>
+            <span class="fn" data-step="1">State update</span><span class="fc f-van eq" data-step="1"><span class="m">h<sub>t</sub> = <u>tanh</u>( W<sub>h</sub> h<sub>t−1</sub> + W<sub>x</sub> x<sub>t</sub> )</span></span><span class="fc f-lin eq" data-step="2"><span class="m">h<sub>t</sub> = W<sub>h</sub> h<sub>t−1</sub> + W<sub>x</sub> x<sub>t</sub></span></span><span class="fc f-rnn eq" data-step="3"><span class="m">h<sub>t</sub> = <em>f<sub>t</sub></em> ⊙ h<sub>t−1</sub> + <em>i<sub>t</sub></em> ⊙ W<sub>x</sub> x<sub>t</sub></span></span><span class="fc f-ssm eq" data-step="4"><span class="m">h<sub>t</sub> = <em>e<sup>Δ<sub>t</sub>A</sup></em> h<sub>t−1</sub> + <em>Δ<sub>t</sub> B<sub>t</sub></em> u<sub>t</sub></span></span>
+            <span class="fn" data-step="1">State transition</span><span class="fc f-van " data-step="1"><span class="m">W<sub>h</sub></span></span><span class="fc f-lin " data-step="2"><span class="m">W<sub>h</sub></span></span><span class="fc f-rnn  new" data-step="3"><span class="m"><u>diag</u>( f<sub>t</sub> )</span></span><span class="fc f-ssm  new" data-step="4"><span class="m">e<sup>Δ<sub>t</sub>A</sup></span></span>
+            <span class="fn" data-step="1">Input selection</span><span class="fc f-van " data-step="1">None</span><span class="fc f-lin " data-step="2">None</span><span class="fc f-rnn  new" data-step="3"><span class="m">i<sub>t</sub></span></span><span class="fc f-ssm  new" data-step="4"><span class="m">Δ<sub>t</sub>, B<sub>t</sub></span></span>
+            <span class="fn" data-step="1">Recurrent activation</span><span class="fc f-van " data-step="1">tanh</span><span class="fc f-lin  new" data-step="2">None</span><span class="fc f-rnn " data-step="3">None</span><span class="fc f-ssm " data-step="4">None</span>
+            <span class="fn" data-step="1">Input-dependent transition</span><span class="fc f-van " data-step="1">No</span><span class="fc f-lin " data-step="2">No</span><span class="fc f-rnn  new" data-step="3">Yes</span><span class="fc f-ssm " data-step="4">Yes</span>
+            <span class="fn" data-step="1">Input-dependent readout</span><span class="fc f-van " data-step="1">No</span><span class="fc f-lin " data-step="2">No</span><span class="fc f-rnn  new" data-step="3">Optional</span><span class="fc f-ssm  new" data-step="4">Yes, <span class="m">C<sub>t</sub></span></span>
+            <span class="fn" data-step="1">State expansion (D × N)</span><span class="fc f-van " data-step="1">–</span><span class="fc f-lin " data-step="2">–</span><span class="fc f-rnn  new" data-step="3">Optional</span><span class="fc f-ssm  new" data-step="4">Yes</span>
+            <span class="fn" data-step="1">SSM discretization</span><span class="fc f-van " data-step="1">No</span><span class="fc f-lin " data-step="2">No</span><span class="fc f-rnn " data-step="3">No</span><span class="fc f-ssm  new" data-step="4">Yes</span>
+            <span class="fn" data-step="1">Parallel scan</span><span class="fc f-van " data-step="1">No</span><span class="fc f-lin  new" data-step="2">Yes</span><span class="fc f-rnn " data-step="3">Yes</span><span class="fc f-ssm " data-step="4">Yes</span>
+            <span class="fn" data-step="1">Problem it targets</span><span class="fc f-van pr" data-step="1">Modeling a sequence</span><span class="fc f-lin pr" data-step="2">Signal fades through tanh</span><span class="fc f-rnn pr" data-step="3">New words disturb the memory</span><span class="fc f-ssm pr" data-step="4">Memory at many time scales</span>
+          </div>
+          <p class="fam-note" data-step="3"><b>Colored cells</b> changed from the model on the left. Gated Linear RNN is a family: here with separate gates f<sub>t</sub> and i<sub>t</sub>; QRNN / SRU use i<sub>t</sub> = 1 − f<sub>t</sub>. <span data-step="4">For Mamba, u<sub>t</sub> = W<sub>x</sub> x<sub>t</sub>.</span></p>
+          <ul class="takeaways">
+            <li data-step="5">Drop tanh, let the input set the gates, then keep memory at many time scales.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="slide section" id="sec-attn" data-title="Attention Section">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body"><div class="section-main">
+          <p class="section-index">04</p>
+          <h2>How Transformers Keep Memory</h2>
+          <p class="section-sub">What if we simply keep every past word?</p>
+        </div></div>
+      </section>
+
+      <section class="slide" data-title="KV Cache: Keep Every Word">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body simple">
+          <p class="eyebrow">Attention and Transformers · KV cache</p>
+          <h2 class="slide-title">Keep Every Word, Not One State</h2>
+          <svg id="kv-store" class="fig wide-fig" viewBox="0 0 1250 456" preserveAspectRatio="xMidYMid meet" role="img" aria-label="An RNN overwrites one state; the KV cache adds one key and value per word, so the value of keys stays 1.00"></svg><span data-step="1" hidden></span><span data-step="2" hidden></span><span data-step="3" hidden></span><span data-step="4" hidden></span>
+          <ul class="takeaways">
+            <li data-step="5">An RNN squeezes the past into one state. A Transformer keeps a K and a V for every word.</li>
+          </ul>
+          <div class="slide-refs"><span class="slide-ref">A. Vaswani et al., “Attention Is All You Need,” <i>NeurIPS</i>, 2017.</span><span>V uses the same example numbers as the RNN pages.</span></div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="KV Cache: Attention Reads It">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body simple">
+          <p class="eyebrow">Attention and Transformers · KV cache</p>
+          <h2 class="slide-title">Attention Reads the Cache Directly</h2>
+          <svg id="kv-read" class="fig wide-fig" viewBox="0 0 1250 466" preserveAspectRatio="xMidYMid meet" role="img" aria-label="The query from room scores every key, softmax gives keys a weight of 0.79, and the weighted sum of values is 0.76, which means plural"></svg><span data-step="1" hidden></span><span data-step="2" hidden></span><span data-step="3" hidden></span><span data-step="4" hidden></span>
+          <ul class="takeaways">
+            <li data-step="5">The weight comes from how well a word matches, not from passing through every word between.</li>
+          </ul>
+          <div class="slide-refs"><span class="slide-ref">A. Vaswani et al., “Attention Is All You Need,” <i>NeurIPS</i>, 2017.</span><span>Example scores, one head, no scaling by √d.</span></div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="KV Cache: No Decay">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body simple">
+          <p class="eyebrow">Attention and Transformers · KV cache</p>
+          <h2 class="slide-title">The Stored Memory Does Not Decay</h2>
+          <div class="nd2">
+            <svg id="kv-decay" class="fig" viewBox="0 0 600 446" preserveAspectRatio="xMidYMid meet" role="img" aria-label="With weight 0.9 an RNN keeps 0.35 of keys after 10 words and 0.005 after 50; the value in the cache stays 1.00"></svg><span data-step="1" hidden></span><span data-step="2" hidden></span>
+            <div class="nt"><span></span><span class="gh a" data-step="3">RNN</span><span class="gh r" data-step="3">KV cache</span><span class="rn" data-step="3">Steps from “keys” to the answer</span><span class="c a" data-step="3">One for each word</span><span class="c r" data-step="3">1</span><span class="rn" data-step="4">What happens to “keys”</span><span class="c a" data-step="4"><span class="m">× W<sub>h</sub></span> at every word</span><span class="c r" data-step="4">Stored once, never changed</span><span class="rn" data-step="5">How it is read</span><span class="c a" data-step="5">Through the last state</span><span class="c r" data-step="5">Directly, by attention</span></div>
+          </div>
+          <ul class="takeaways">
+            <li data-step="6">No repeated multiplication, so old words do not fade on the way.</li>
+          </ul>
+          <div class="slide-refs"><span>The stored V never changes, but softmax splits attention over all words, so a weak match can still get a small weight.</span></div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="KV Cache: The Price">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body simple">
+          <p class="eyebrow">Attention and Transformers · KV cache</p>
+          <h2 class="slide-title">The Price: The Cache Keeps Growing</h2>
+          <div class="fml"><span class="fb" data-step="1"><b>2</b><small>K and V</small></span><span class="fx" data-step="1">×</span><span class="fb" data-step="1"><b>32</b><small>layers</small></span><span class="fx" data-step="1">×</span><span class="fb" data-step="1"><b>32</b><small>heads</small></span><span class="fx" data-step="1">×</span><span class="fb" data-step="1"><b>128</b><small>numbers per head</small></span><span class="fx" data-step="1">×</span><span class="fb" data-step="1"><b>2 bytes</b><small>per number</small></span><span class="fx" data-step="2">=</span><span class="fb res" data-step="2"><b>0.5 MB</b><small>for every word</small></span></div>
+          <svg id="kv-cost" class="fig wide-fig" viewBox="0 0 1250 358" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Cache size grows from 0.5 GB at 1K tokens to 64 GB at 128K tokens, past the 13 GB of the model itself"></svg><span data-step="1" hidden></span><span data-step="2" hidden></span><span data-step="3" hidden></span><span data-step="4" hidden></span><span data-step="5" hidden></span>
+          <ul class="takeaways">
+            <li data-step="6">Nothing fades, but every new word takes more memory and more time to read.</li>
+          </ul>
+          <div class="slide-refs"><span>Example: a 7B model with 16-bit numbers, one sequence. 1K = 1,024 tokens, 1 GB = 2<sup>30</sup> bytes.</span></div>
+        </div>
+      </section>
+
+      <section class="slide" id="sec-methods" data-title="To Be Continued">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body simple">
+          <p class="eyebrow">Attention and Transformers · KV cache</p>
+          <h2 class="slide-title">So New Attention Methods Appeared</h2>
+          <p class="lead"><span data-step="1">One question: can we remember the past with less memory?</span></p>
+          <div class="nxs"><div class="nx" data-step="2"><h3>Fewer heads</h3><p>Share K and V between heads</p><div><button class="clickable chip" data-key="mqa">MQA</button><button class="clickable chip" data-key="gqa">GQA</button></div></div><div class="nx" data-step="3"><h3>Fewer features</h3><p>Store a smaller K and V</p><div><button class="clickable chip" data-key="mla">MLA</button></div></div><div class="nx" data-step="4"><h3>Fewer words</h3><p>Read or keep only some words</p><div><button class="clickable chip" data-key="dsa">DSA</button><button class="clickable chip" data-key="csa">CSA / HCA</button></div></div><div class="nx" data-step="5"><h3>A fixed-size memory</h3><p>Do not keep every word</p><div><button class="clickable chip" data-key="linattn">Linear Attention</button><button class="clickable chip" data-key="gla">GLA</button><button class="clickable chip" data-key="deltanet">DeltaNet</button></div></div></div>
+          <p class="tbc" data-step="6">To be continued …</p>
+          <ul class="takeaways">
+            <li data-step="6">From keeping everything to choosing what to keep: the next part.</li>
+          </ul>
+          <div class="slide-refs"><span>Click a name to see its papers.</span></div>
+        </div>
+      </section>
+
+      <div id="paper-pop" class="paper-pop" hidden>
+        <div class="pop-card" role="dialog" aria-modal="true" aria-labelledby="pop-title">
+          <button class="pop-close" id="pop-close" aria-label="Close">×</button>
+          <p class="pop-lane" id="pop-lane"></p>
+          <h3 class="pop-title" id="pop-title"></h3>
+          <p class="pop-question" id="pop-question"></p>
+          <p class="pop-formula" id="pop-formula" hidden></p>
+          <p class="pop-link" id="pop-link" hidden></p>
+          <ol class="pop-papers" id="pop-papers"></ol>
+        </div>
+      </div>
+    </main>
+
+    <footer class="controls" aria-label="Presentation tools">
+      <div class="control-left"></div>
+      <div class="navigation">
+        <button id="rewind" class="quiet-button nav-button" aria-label="Start of this slide, then previous slide" title="Start of this slide, then previous slide">«</button>
+        <button id="prev" class="quiet-button nav-button" aria-label="Previous" title="Previous (←)">‹</button>
+        <span id="counter" class="counter" aria-live="polite">01 / 02</span>
+        <button id="next" class="quiet-button nav-button" aria-label="Next" title="Next (→)">›</button>
+        <button id="finish" class="quiet-button nav-button" aria-label="End of this slide, then next slide" title="End of this slide, then next slide">»</button>
+      </div>
+      <div class="control-right"><button id="fullscreen" class="quiet-button text-button" title="Fullscreen (F)">⛶ Fullscreen</button></div>
+      <div class="progress-track" aria-hidden="true"><span id="progress"></span></div>
+    </footer>
+  </div>
+
+  <script src="papers.js?v=87"></script>
+  <script src="evolution.js?v=87"></script>
+  <script src="rnn.js?v=87"></script>
+  <script src="app.js?v=87"></script>
+</body>
+</html>
