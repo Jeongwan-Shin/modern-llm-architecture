@@ -63,7 +63,12 @@
     f.hidden = !d.formula; f.innerHTML = d.formula || '';
     const l = document.getElementById('pop-link');
     l.hidden = !d.link; l.textContent = d.link || '';
-    document.getElementById('pop-papers').innerHTML = d.papers.map(p => `
+    // a popup can hold its own page (html) instead of a list of papers
+    const body = document.getElementById('pop-body');
+    body.hidden = !d.html; body.innerHTML = d.html || '';
+    pop.classList.toggle('wide', !!d.html);
+    document.getElementById('pop-papers').hidden = !d.papers;
+    document.getElementById('pop-papers').innerHTML = (d.papers || []).map(p => `
       <li class="${p.star ? 'star' : ''}">
         <span class="pop-year">${p.star ? '<b class="pop-star" title="Key paper">★</b>' : ''}${p.year}</span>
         <div><p class="pop-ptitle">${esc(p.title)}</p>

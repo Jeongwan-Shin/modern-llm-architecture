@@ -32,7 +32,7 @@
   }
 
   function build(svg, spec) {
-    const PX = spec.px || 22, SUBPX = spec.subPx || 17, LH = PX + 3, PAD = spec.pad || 34;
+    const PX = spec.px || 22, SUBPX = spec.subPx || 17, LH = PX + 3, PAD = spec.pad || 34, VPAD = spec.vpad || 24;
     svg.textContent = '';
     const defs = el('defs', {}, svg);
     for (const [key, col] of Object.entries(C)) {
@@ -44,7 +44,7 @@
     for (const [id, name, sub, x, lane, fam, step] of spec.nodes) {
       const lines = name.split('\n');
       const w = Math.max(spec.minW || 120, Math.ceil(Math.max(...lines.map(l => textWidth(l, PX)), sub ? textWidth(sub, SUBPX, 500) : 0)) + PAD);
-      const h = lines.length * LH + (sub ? SUBPX + 4 : 0) + 24;
+      const h = lines.length * LH + (sub ? SUBPX + 4 : 0) + VPAD;
       const y = spec.lanes[lane];
       N[id] = { id, lines, sub, x, y, w, h, fam, step, l: x - w / 2, r: x + w / 2, t: y - h / 2, b: y + h / 2 };
     }
@@ -60,8 +60,8 @@
     const gEdges = el('g', {}, svg);
     const gLabels = el('g', {}, svg);
     const H = (a, b) => `M${N[a].r},${N[a].y} H${N[b].l - 2}`;
-    for (const [step, d, fam, dashed, label] of spec.edges(N, H, route)) {
-      const g = el('g', { class: 'edge ' + (dashed ? 'dashed' : 'solid'), 'data-step': step }, gEdges);
+    for (const [step, d, fam, dashed, label, idea] of spec.edges(N, H, route)) {
+      const g = el('g', { class: 'edge ' + (dashed ? 'dashed' : 'solid'), 'data-step': step, 'data-idea': idea || (label ? label[3] : null) }, gEdges);
       el('path', { class: 'edge-line', d, stroke: C[fam], 'marker-end': `url(#${spec.id}-arrow-${fam})`, pathLength: dashed ? null : 1 }, g);
       if (label) {
         const [text, lx, ly, key] = label;
@@ -91,42 +91,41 @@
   /* ---------------- Map 1 · two lines meet in Mamba ---------------- */
   const MAP1 = {
     id: 'evo',
-    lanes: { R: 105, S: 300, A: 480 },
+    lanes: { R: 105, S: 300, A: 500 },
+    // columns follow the year, so papers of the same year line up across the lanes
     nodes: [
-      ['rnn', 'Vanilla RNN', '1990', 112, 'R', 'rnn', 1],
+      ['rnn', 'Vanilla RNN', '1990', 113, 'R', 'rnn', 1],
       ['lstm', 'LSTM / GRU', '1997 · 2014', 290, 'R', 'rnn', 1],
       ['attnrnn', 'Attention-\nbased RNN', '2014', 290, 'A', 'attn', 2],
       ['tf', 'Transformer', '2017', 470, 'A', 'attn', 2],
-      ['qrnn', 'Gated\nLinear RNN', 'QRNN · SRU', 470, 'R', 'rnn', 3],
-      ['linrnn', 'Linear RNN', '2017', 660, 'R', 'rnn', 3],
-      ['linattn', 'Linear\nAttention', '2020', 660, 'A', 'attn', 3],
-      ['flash', 'FlashAttention', '2022', 865, 'A', 'attn', 3],
-      ['ssm', 'State Space Model', '1960 · Kalman', 112, 'S', 'ssm', 4],
-      ['hippo', 'HiPPO', '2020', 470, 'S', 'ssm', 4],
-      ['lssl', 'LSSL', '2021', 660, 'S', 'ssm', 4],
-      ['s4', 'S4', '2021', 865, 'S', 'ssm', 4],
-      ['s4d', 'S4D', '2022', 1085, 'S', 'ssm', 4],
-      ['lru', 'LRU', '2023', 1085, 'R', 'rnn', 4],
-      ['mamba', 'Mamba', '2023', 1290, 'S', 'star', 5],
-      ['mamba2', 'Mamba-2', '2024', 1470, 'S', 'meet', 6],
-      ['mamba3', 'Mamba-3', '2026', 1640, 'S', 'meet', 6],
+      ['lrnn', '(Gated)\nLinear RNN', '2016–2017', 470, 'R', 'rnn', 3],
+      ['linattn', 'Linear\nAttention', '2020', 655, 'A', 'attn', 3],
+      ['flash', 'FlashAttention', '2022', 1120, 'A', 'attn', 3],
+      ['ssm', 'State Space Model', '1960 · Kalman', 113, 'S', 'ssm', 4],
+      ['hippo', 'HiPPO', '2020', 655, 'S', 'ssm', 4],
+      ['lssl', 'LSSL', '2021', 811, 'S', 'ssm', 4],
+      ['s4', 'S4', '2021', 965, 'S', 'ssm', 4],
+      ['s4d', 'S4D', '2022', 1120, 'S', 'ssm', 4],
+      ['lru', 'LRU', '2023', 1318, 'R', 'rnn', 4],
+      ['mamba', 'Mamba', '2023', 1318, 'S', 'star', 5],
+      ['mamba2', 'Mamba-2', '2024', 1478, 'S', 'meet', 6],
+      ['mamba3', 'Mamba-3', '2026', 1638, 'S', 'meet', 6],
     ],
     bands: [
-      [1, 2, 25, 1186, 155, 'rnn', 'RECURRENCE'],
-      [2, 2, 400, 1186, 155, 'attn', 'ATTENTION'],
-      [4, 2, 220, 1186, 155, 'ssm', 'STATE SPACE'],
-      [5, 1196, 14, 520, 580, 'meet', 'WHERE THEY MEET', 'right'],
+      [1, 2, 25, 1714, 155, 'rnn', 'RECURRENCE'],
+      [2, 2, 420, 1234, 155, 'attn', 'ATTENTION'],
+      [4, 2, 220, 1234, 155, 'ssm', 'STATE SPACE'],
+      [5, 1246, 220, 470, 355, 'meet', 'WHERE THEY MEET', 'right'],
     ],
     edges(N, H, route) {
-      const cy = 382, sy = 396, fy = 541, gy = 12;
-      const cx = N.mamba.x - 40;
+      const cy = 382, sy = 396, fy = 561, gy = 12, gx = N.lru.r + 36;
+      const cx = N.mamba.x - 30;
       return [
         [1, H('rnn', 'lstm'), 'rnn'],
         [2, `M${N.lstm.x},${N.lstm.b} V${N.attnrnn.t - 2}`, 'attn'],
         [2, H('attnrnn', 'tf'), 'attn'],
         // each line chases efficiency on its own
-        [3, H('lstm', 'qrnn'), 'rnn'],
-        [3, H('qrnn', 'linrnn'), 'rnn'],
+        [3, H('lstm', 'lrnn'), 'rnn'],
         [3, H('tf', 'linattn'), 'attn'],
         // FlashAttention branches from the Transformer, not from linear attention
         [3, route([[N.tf.x, N.tf.b], [N.tf.x, fy], [N.flash.x, fy], [N.flash.x, N.flash.b + 2]]), 'attn'],
@@ -134,66 +133,84 @@
         [4, H('ssm', 'hippo'), 'ssm'],
         [4, H('hippo', 'lssl'), 'ssm'],
         [4, H('lssl', 's4'), 'ssm'],
-        [4, H('s4', 's4d'), 'ssm'],
-        [4, `M${N.linrnn.x},${N.linrnn.b} V${N.lssl.t - 2}`, 'rnn', true],
-        [4, H('linrnn', 'lru'), 'rnn'],
-        [4, `M${N.s4d.x},${N.s4d.t} V${N.lru.b + 2}`, 'ssm', true],
+        [4, H('s4', 's4d'), 'ssm', false, null, 'sel'],
+        [4, route([[N.lrnn.x, N.lrnn.b], [N.lrnn.x, 200], [N.lssl.x, 200], [N.lssl.x, N.lssl.t - 2]]), 'rnn', true],
+        [4, H('lrnn', 'lru'), 'rnn'],
+        [4, route([[N.s4d.x, N.s4d.t], [N.s4d.x, 168], [N.lru.x, 168], [N.lru.x, N.lru.b + 2]]), 'ssm', true],
         // the meeting point
-        [5, H('s4d', 'mamba'), 'ssm'],
+        [5, H('s4d', 'mamba'), 'ssm', false, null, 'sel'],
         [5, route([[N.tf.x, N.tf.t], [N.tf.x, cy], [cx, cy], [cx, N.mamba.b + 2]]), 'attn', true, ['Content-based Selection', 575, cy, 'sel']],
-        [5, route([[N.qrnn.x, N.qrnn.t], [N.qrnn.x, gy], [N.mamba.x, gy], [N.mamba.x, N.mamba.t - 2]]), 'rnn', true, ['Gating Mechanism', 880, gy, 'gate']],
+        // the gate goes over the top and around LRU
+        [5, route([[N.lrnn.x, N.lrnn.t], [N.lrnn.x, gy], [gx, gy], [gx, 206], [N.mamba.x, 206], [N.mamba.x, N.mamba.t - 2]]), 'rnn', true, ['Gating Mechanism', 1160, gy, 'gate']],
         [6, H('mamba', 'mamba2'), 'meet'],
         [6, H('mamba2', 'mamba3'), 'meet'],
-        [6, route([[N.linattn.x + 30, N.linattn.t], [N.linattn.x + 30, sy], [N.mamba2.x, sy], [N.mamba2.x, N.mamba2.b + 2]]), 'attn', true, ['State Space Duality', 1372, sy, 'ssd']],
+        [6, route([[N.linattn.x + 5, N.linattn.t], [N.linattn.x + 5, sy], [N.mamba2.x, sy], [N.mamba2.x, N.mamba2.b + 2]]), 'attn', true, ['State Space Duality', 1390, sy, 'ssd']],
       ];
+    },
+    // two outlines over the finished map: which line most people worked on
+    extra(svg, N, el) {
+      const outline = (step, cls, pts, text) => {
+        const g = el('g', { class: 'focus ' + cls, 'data-step': step }, svg);
+        const [a, b] = pts, mid = [(a[0] + b[0]) / 2, a[1]];
+        el('path', { class: 'focus-box', d: route([mid, ...pts.slice(1), a, mid], 16) + ' Z' }, g);
+        // the label sits on the middle of the top edge
+        const w = textWidth(text, 24) + 44;
+        el('rect', { class: 'focus-pill', x: mid[0] - w / 2, y: mid[1] - 18, width: w, height: 36, rx: 18 }, g);
+        el('text', { x: mid[0], y: mid[1] + 8.5, 'text-anchor': 'middle' }, g).textContent = text;
+      };
+      const l = N.lrnn.l - 14, t = N.lrnn.t - 14, r = N.lru.r + 16, r2 = N.s4d.r + 16, b = N.s4d.b + 18;
+      // L shape: LRU (2023) is inside, Mamba right below it is not
+      outline(7, 'minor', [[l, t], [r, t], [r, 188], [r2, 188], [r2, b], [l, b]], 'Not the mainstream');
+      const L = N.tf.l - 14, T = N.linattn.t - 26, R = N.flash.r + 14, B = N.linattn.b + 22;
+      outline(8, 'major', [[L, T], [R, T], [R, B], [L, B]], 'The mainstream');
     },
   };
 
   /* ---------------- Map 2 · KV cache line, recurrent memory, hybrid LLMs ---------------- */
   const HY = { x: 1492, y: 2, w: 222, h: 600 };
-  const c = [86, 248, 412, 574, 736, 898, 1060, 1228, 1398];
+  // one column per year, shared by all four lanes
+  const Y = { old: 70, 2014: 218, 2017: 370, 2019: 500, 2020: 606, 2021: 710, '2021b': 812, 2022: 914, 2023: 1015, 2024: 1180, 2025: 1300, 2026: 1420 };
   const MAP2 = {
-    id: 'evo2', px: 20, subPx: 15, pad: 26, minW: 100,
-    lanes: { R: 76, S: 230, L: 400, K: 550 },
+    id: 'evo2', px: 20, subPx: 15, pad: 22, vpad: 12, minW: 84,
+    lanes: { R: 68, S: 202, L: 368, L1: 328, L2: 408, K: 534 },
     nodes: [
-      ['rnn', 'Vanilla RNN', '1990', c[0], 'R', 'rnn', 1],
-      ['lstm', 'LSTM / GRU', '1997 · 2014', c[1], 'R', 'rnn', 1],
-      ['qrnn', 'QRNN / SRU', '2016 · 2017', c[2], 'R', 'rnn', 1],
-      ['linrnn', 'Linear RNN', '2017', c[3], 'R', 'rnn', 1],
-      ['lru', 'LRU', '2023', c[6], 'R', 'rnn', 4],
-      ['rglru', 'RG-LRU /\nxLSTM', '2024', c[8], 'R', 'rnn', 4],
-      ['attnrnn', 'Attention-\nbased RNN', '2014', c[1], 'K', 'attn', 1],
-      ['tf', 'Transformer', '2017', c[2], 'K', 'attn', 1],
-      ['mqa', 'MQA', '2019', c[3], 'K', 'attn', 2],
-      ['gqa', 'GQA', '2023', c[4], 'K', 'attn', 2],
-      ['mla', 'MLA', '2024', c[5], 'K', 'attn', 2],
-      ['dsa', 'DeepSeek Sparse\nAttention', '2025', c[6] + 12, 'K', 'attn', 2],
-      ['csa', 'CSA / HCA', '2026', c[8], 'K', 'attn', 2],
-      ['linattn', 'Linear\nAttention', '2020', c[3], 'L', 'lin', 3],
-      ['gla', 'Gated Linear\nAttention', '2023', c[5], 'L', 'lin', 3],
-      ['deltanet', 'DeltaNet', '2024', c[7], 'L', 'lin', 3],
-      ['gdn', 'Gated\nDeltaNet', '2024', c[8], 'L', 'lin', 3],
-      ['ssm', 'State Space\nModel', '1960', c[0], 'S', 'ssm', 4],
-      ['hippo', 'HiPPO', '2020', c[2], 'S', 'ssm', 4],
-      ['lssl', 'LSSL', '2021', c[3], 'S', 'ssm', 4],
-      ['s4', 'S4', '2021', c[4], 'S', 'ssm', 4],
-      ['s4d', 'S4D', '2022', c[5], 'S', 'ssm', 4],
-      ['mamba', 'Mamba', '2023', c[6], 'S', 'star', 4],
-      ['mamba2', 'Mamba-2', '2024', c[7], 'S', 'ssm', 4],
-      ['mamba3', 'Mamba-3', '2026', c[8], 'S', 'ssm', 4],
+      ['rnn', 'Vanilla RNN', '1990', Y.old, 'R', 'rnn', 1],
+      ['lstm', 'LSTM / GRU', '1997 · 2014', Y[2014], 'R', 'rnn', 1],
+      ['lrnn', '(Gated)\nLinear RNN', '2016–2017', Y[2017], 'R', 'rnn', 1],
+      ['lru', 'LRU', '2023', Y[2023], 'R', 'rnn', 4],
+      ['rglru', 'RG-LRU /\nxLSTM', '2024', Y[2024], 'R', 'rnn', 4],
+      ['attnrnn', 'Attention-\nbased RNN', '2014', Y[2014], 'K', 'attn', 1],
+      ['tf', 'Transformer', '2017', Y[2017], 'K', 'attn', 1],
+      ['mqa', 'MQA', '2019', Y[2019], 'K', 'attn', 2],
+      ['gqa', 'GQA', '2023', Y[2023], 'K', 'attn', 2],
+      ['mla', 'MLA', '2024', Y[2024], 'K', 'attn', 2],
+      ['dsa', 'DeepSeek\nSparse\nAttention', '2025', Y[2025], 'K', 'attn', 2],
+      ['csa', 'CSA /\nHCA', '2026', Y[2026], 'K', 'attn', 2],
+      ['linattn', 'Linear\nAttention', '2020', Y[2020], 'L', 'lin', 3],
+      ['gla', 'Gated Linear\nAttention', '2023', Y[2023], 'L', 'lin', 3],
+      ['deltanet', 'DeltaNet', '2024', Y[2024], 'L1', 'lin', 3],
+      ['gdn', 'Gated DeltaNet', '2024', Y[2024], 'L2', 'lin', 3],
+      ['ssm', 'State Space\nModel', '1960', Y.old, 'S', 'ssm', 4],
+      ['hippo', 'HiPPO', '2020', Y[2020], 'S', 'ssm', 4],
+      ['lssl', 'LSSL', '2021', Y[2021], 'S', 'ssm', 4],
+      ['s4', 'S4', '2021', Y['2021b'], 'S', 'ssm', 4],
+      ['s4d', 'S4D', '2022', Y[2022], 'S', 'ssm', 4],
+      ['mamba', 'Mamba', '2023', Y[2023], 'S', 'star', 4],
+      ['mamba2', 'Mamba-2', '2024', Y[2024], 'S', 'ssm', 4],
+      ['mamba3', 'Mamba-3', '2026', Y[2026], 'S', 'ssm', 4],
     ],
     bands: [
-      [1, 2, 2, 1478, 136, 'rnn', 'RECURRENCE'],
-      [4, 2, 150, 1478, 140, 'ssm', 'STATE SPACE'],
-      [3, 2, 320, 1478, 136, 'lin', 'LINEAR ATTENTION'],
-      [1, 2, 466, 1478, 136, 'attn', 'ATTENTION'],
+      [1, 2, 2, 1478, 116, 'rnn', 'RECURRENCE'],
+      [4, 2, 134, 1478, 116, 'ssm', 'STATE SPACE'],
+      [3, 2, 286, 1478, 160, 'lin', 'LINEAR ATTENTION'],
+      [1, 2, 456, 1478, 146, 'attn', 'ATTENTION'],
     ],
     edges(N, H, route) {
-      const gy = 144, cy = 299, sy = 312, hx = HY.x - 2;
+      const gy = 126, cy = 262, sy = 274, hx = HY.x - 2;
+      const mx = (N.gla.r + N.deltanet.l) / 2 - 4, dx = N.gdn.r - 12;
       return [
         [1, H('rnn', 'lstm'), 'rnn'],
-        [1, H('lstm', 'qrnn'), 'rnn'],
-        [1, H('qrnn', 'linrnn'), 'rnn'],
+        [1, H('lstm', 'lrnn'), 'rnn'],
         [1, `M${N.lstm.x},${N.lstm.b} V${N.attnrnn.t - 2}`, 'attn'],
         [1, H('attnrnn', 'tf'), 'attn'],
         // KV-cache compression: heads → features → tokens → time
@@ -205,8 +222,8 @@
         // linear attention: accumulate → forget → correct → forget + correct
         [3, route([[N.tf.x + 25, N.tf.t], [N.tf.x + 25, N.linattn.y], [N.linattn.l - 2, N.linattn.y]]), 'lin'],
         [3, H('linattn', 'gla'), 'lin'],
-        [3, H('gla', 'deltanet'), 'lin'],
-        [3, H('deltanet', 'gdn'), 'lin'],
+        [3, route([[N.gla.r, N.gla.y], [mx, N.gla.y], [mx, N.deltanet.y], [N.deltanet.l - 2, N.deltanet.y]], 10), 'lin'],
+        [3, `M${N.deltanet.x},${N.deltanet.b} V${N.gdn.t - 2}`, 'lin'],
         // state space
         [4, H('ssm', 'hippo'), 'ssm'],
         [4, H('hippo', 'lssl'), 'ssm'],
@@ -215,13 +232,13 @@
         [4, H('s4d', 'mamba'), 'ssm'],
         [4, H('mamba', 'mamba2'), 'ssm'],
         [4, H('mamba2', 'mamba3'), 'ssm'],
-        [4, H('linrnn', 'lru'), 'rnn'],
+        [4, H('lrnn', 'lru'), 'rnn'],
         [4, H('lru', 'rglru'), 'rnn'],
-        [4, `M${N.linrnn.x},${N.linrnn.b} V${N.lssl.t - 2}`, 'rnn', true],
+        [4, route([[N.lrnn.x, N.lrnn.b], [N.lrnn.x, gy], [N.lssl.x, gy], [N.lssl.x, N.lssl.t - 2]], 14), 'rnn', true],
         [4, route([[N.s4d.x, N.s4d.t], [N.s4d.x, gy], [N.lru.x, gy], [N.lru.x, N.lru.b + 2]], 14), 'ssm', true],
-        [4, route([[N.tf.x - 25, N.tf.t], [N.tf.x - 25, cy], [N.mamba.x - 20, cy], [N.mamba.x - 20, N.mamba.b + 2]]), 'attn', true, ['Content Selection', 520, cy, 'sel']],
-        [4, route([[N.linattn.x + 30, N.linattn.t], [N.linattn.x + 30, sy], [N.mamba2.x - 15, sy], [N.mamba2.x - 15, N.mamba2.b + 2]]), 'lin', true, ['SSD', 1110, sy, 'ssd']],
-        [4, route([[N.mamba2.x + 25, N.mamba2.b], [N.mamba2.x + 25, cy], [N.gdn.x, cy], [N.gdn.x, N.gdn.t - 2]]), 'ssm'],
+        [4, route([[N.tf.x - 25, N.tf.t], [N.tf.x - 25, cy], [N.mamba.x - 20, cy], [N.mamba.x - 20, N.mamba.b + 2]]), 'attn', true, ['Content Selection', 480, cy, 'sel']],
+        [4, route([[N.linattn.x + 30, N.linattn.t], [N.linattn.x + 30, sy], [N.mamba2.x - 15, sy], [N.mamba2.x - 15, N.mamba2.b + 2]]), 'lin', true, ['SSD', 1082, sy, 'ssd']],
+        [4, route([[N.mamba2.x + 35, N.mamba2.b], [N.mamba2.x + 35, cy], [dx, cy], [dx, N.gdn.t - 2]], 12), 'ssm'],
         // hybrid LLMs draw from every kind of memory
         [5, `M${N.rglru.r},${N.rglru.y} H${hx}`, 'dark'],
         [5, `M${N.mamba3.r},${N.mamba3.y} H${hx}`, 'dark'],

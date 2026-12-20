@@ -876,6 +876,17 @@
 
   /* ---------- pages 17 and 18: Mamba block and gated linear RNN cell (static, revealed with data-step) ---------- */
   const marks = [];
+  // page 4, last clicks: one dashed line at a time starts to flow, the rest of the map dims, the text below changes
+  { const svg = document.getElementById('evo'), ends = { gate: ['lrnn', 'mamba'], sel: ['tf', 's4', 's4d', 'mamba'], ssd: ['linattn', 'mamba2'] };
+    if (svg) marks.push((slide, step) => {
+      if (!slide.contains(svg)) return;
+      const idea = { 11: 'gate', 12: 'sel', 13: 'both', 14: 'ssd' }[step] || '', on = idea === 'both' ? ['gate', 'sel'] : idea ? [idea] : [];
+      slide.classList.toggle('idea-on', !!idea);
+      svg.querySelectorAll('.node').forEach(n => n.classList.toggle('lit', on.some(k => ends[k].includes(n.dataset.key))));
+      svg.querySelectorAll('.edge').forEach(n => n.classList.toggle('lit', on.includes(n.dataset.idea)));
+      svg.querySelectorAll('.edge-label').forEach(n => n.classList.toggle('lit', on.includes(n.dataset.key)));
+      slide.querySelectorAll('.idea-note').forEach(n => n.classList.toggle('now', n.dataset.idea === idea));
+    }); }
   const flow = (svg, id) => {
     markers(svg, id);
     const g = el('g', { 'data-step': 1 }, svg);
@@ -1052,8 +1063,9 @@
       if (n === 5) label(svg, `${NAME[k]} ${num(SEQ3[5].h[k])}`, cx(5) + 18, cy(SEQ3[5].h[k]) + [8, 2, 14][k], 24, { 'text-anchor': 'start', 'font-weight': 800, fill: NHUE[k] }); }
   });
   // page 17: a radar at 10 Hz and at 20 Hz; what is left of the memory after one second
-  live('rate-fig', (svg, step, go) => {
-    if (!step) return;
+  // (also laid over the comparison table on page 13, four clicks later)
+  const rateFig = (svg, step) => {
+    if (step <= 0) return;
     const G = '#3c7437', Rr = '#b4433a', bold = (t, x, y, z, o = {}) => label(svg, t, x, y, z, { 'font-weight': 800, ...o });
     // radar, waves, target
     el('path', { d: 'M58,96 L34,150 M58,96 L82,150 M42,132 H74', stroke: C.dark, 'stroke-width': 5, fill: 'none', 'stroke-linecap': 'round' }, svg);
@@ -1088,7 +1100,9 @@
         el('path', { d: 'M' + q.map(v => v.join(',')).join(' L'), fill: 'none', stroke: col, 'stroke-width': 3.5 }, svg); q.forEach(([x, y]) => el('circle', { cx: x, cy: y, r: 5, fill: col, stroke: '#fff', 'stroke-width': 1.5 }, svg));
         bold(`${name} ${num(w ** hz)}`, 1106, q[hz][1] + dy, 26, { 'text-anchor': 'start', fill: col }); });
     }
-  });
+  };
+  live('rate-fig', (svg, step) => rateFig(svg, step));
+  live('rate-ovl', (svg, step) => rateFig(svg, step - 4));
   { const e = document.getElementById('pap'); if (e) marks.push((slide, step) => { if (slide.contains(e)) e.dataset.at = Math.min(step, 3); }); }
   // page 30: the long sentence with W_h = 1 and no gate, and with a forget gate
   live('gate-why', (svg, step) => {

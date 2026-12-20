@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#064b91">
   <title>How Should a Model Remember the Past? · Jeongwan Shin</title>
   <link rel="icon" href="assets/dgist.png">
-  <link rel="stylesheet" href="styles.css?v=89">
+  <link rel="stylesheet" href="styles.css?v=144">
 </head>
 <body>
   <div class="shell" id="shell">
@@ -64,10 +64,16 @@ Department of Electrical Engineering &amp; Computer Science</div>
           <p class="eyebrow">Overview · The Big Picture</p>
           <h2 class="slide-title">Two Independent Lines of Research, One Meeting Point</h2>
           <div class="evo-wrap"><svg id="evo" class="evo" viewBox="0 0 1720 610" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Evolution map from RNNs and Transformers to Mamba"></svg></div>
-          <ul class="takeaways">
-            <li data-step="7">Solid: direct architectural development. Dashed: research motivation or mathematical link.</li>
-            <li data-step="8">Next: what problem each era was trying to solve.</li>
-          </ul>
+          <div class="evo-notes">
+            <ul class="takeaways">
+              <li data-step="9">Solid: direct architectural development.</li>
+              <li data-step="10">Dashed: research motivation or mathematical link.</li>
+            </ul>
+            <ul class="takeaways idea-note" data-step="11" data-idea="gate"><li><b class="iq-g">How much to keep?</b> A Gated RNN mixes old memory and new input with a gate from 0 to 1.</li><li>Mamba: Δ<sub>t</sub> does the same job. A small Δ<sub>t</sub> keeps the old memory, a large Δ<sub>t</sub> writes the new input.</li></ul>
+            <ul class="takeaways idea-note" data-step="12" data-idea="sel"><li><b class="iq-s">What matters?</b> A Transformer looks at the words and picks the ones that matter.</li><li>Mamba decides this for each input x<sub>t</sub> as it comes in. S4 treats every input the same way.</li></ul>
+            <ul class="takeaways idea-note" data-step="13" data-idea="both"><li><b class="iq-b">The two ideas overlap:</b> a Gated RNN also looks at the input to set its gate.</li><li>In Mamba, the input sets Δ<sub>t</sub> (<b class="iq-s">what matters</b>), and Δ<sub>t</sub> sets <b class="iq-g">how much to keep</b>.</li></ul>
+            <ul class="takeaways idea-note" data-step="14" data-idea="ssd"><li>Linear Attention: <span class="m">S<sub>t</sub> = S<sub>t−1</sub> + k<sub>t</sub> v<sub>t</sub><sup>⊤</sup></span></li><li>Mamba-2: <span class="m">S<sub>t</sub> = <b>a<sub>t</sub></b> S<sub>t−1</sub> + k<sub>t</sub> v<sub>t</sub><sup>⊤</sup></span> &nbsp;The same update, plus a keep rate <b>a<sub>t</sub></b>.</li></ul>
+          </div>
         </div>
       </section>
 
@@ -167,6 +173,125 @@ Department of Electrical Engineering &amp; Computer Science</div>
         </div></div>
       </section>
 
+      <section class="slide" data-title="SSM and RNN: Same Roles">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body simple">
+          <p class="eyebrow">State Space Models · The Starting Point</p>
+          <h2 class="slide-title">An SSM Looks Like an RNN in Continuous Time</h2>
+          <div class="sr">
+            <div class="sr-car" data-step="3"><h3>What does dh/dt mean?</h3><small>Example: A = −1, B = 1, x = 1</small>
+              <div class="sc-eq"><span class="cr-p"><span class="m"><b class="cr">dh/dt</b></span><small class="cr">Speed</small></span><span class="cr-p"><span class="m">=</span></span><span class="cr-p"><span class="m"><b class="ck">1 − h(t)</b></span><small class="ck">Distance left to the input</small></span></div>
+              <svg class="fig" viewBox="0 0 800 430" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Cars at positions 0, 0.5, 0.9, 1.0 and 1.2 on a road to the input at 1. The distance left equals the speed: 1.0, 0.5, 0.1, 0 and minus 0.2">
+              <g data-step="3"><text x="30" y="26" text-anchor="middle" class="t">place</text><text x="30" y="54" text-anchor="middle" class="n">h</text><text x="450" y="50" text-anchor="middle" class="n" style="fill:#96600b">input x = 1</text><text x="635" y="26" text-anchor="middle" class="t">distance left</text><text x="635" y="54" text-anchor="middle" class="n" style="fill:#96600b">1 − h</text><text x="745" y="26" text-anchor="middle" class="t">speed</text><text x="745" y="54" text-anchor="middle" class="n" style="fill:#3c7437">dh/dt</text></g>
+              <g data-step="3"><rect x="0" y="68" width="800" height="64" rx="10" fill="#eef5ea"/><path d="M62,118 H558.0" stroke="#9fb0c0" stroke-width="4"/><path d="M100.0,118 H450.0" stroke="#dca52a" stroke-width="8"/><g transform="translate(100.0,113) scale(1,1)"><path d="M-33,-9 V-20 Q-33,-25 -27,-26 L-17,-28 L-9,-40 H10 L21,-27 L30,-24 Q34,-22 34,-17 V-9 Z" fill="#173d66"/><path d="M-11,-28 L-6,-36 H0 V-28 Z M4,-28 V-36 H8 L15,-28 Z" fill="#fff"/><circle cx="-18" cy="-8" r="8" fill="#26384a" stroke="#fff" stroke-width="2.5"/><circle cx="19" cy="-8" r="8" fill="#26384a" stroke="#fff" stroke-width="2.5"/></g><text x="30" y="109" text-anchor="middle" class="v" style="fill:#173d66">0.0</text><text x="635" y="109" text-anchor="middle" class="v" style="fill:#96600b">1.0</text><text x="745" y="109" text-anchor="middle" class="v" style="fill:#3c7437">1.0</text></g><g data-step="4"><rect x="0" y="140" width="800" height="64" rx="10" fill="#eef5ea"/><path d="M62,190 H558.0" stroke="#9fb0c0" stroke-width="4"/><path d="M275.0,190 H450.0" stroke="#dca52a" stroke-width="8"/><g transform="translate(275.0,185) scale(1,1)"><path d="M-33,-9 V-20 Q-33,-25 -27,-26 L-17,-28 L-9,-40 H10 L21,-27 L30,-24 Q34,-22 34,-17 V-9 Z" fill="#173d66"/><path d="M-11,-28 L-6,-36 H0 V-28 Z M4,-28 V-36 H8 L15,-28 Z" fill="#fff"/><circle cx="-18" cy="-8" r="8" fill="#26384a" stroke="#fff" stroke-width="2.5"/><circle cx="19" cy="-8" r="8" fill="#26384a" stroke="#fff" stroke-width="2.5"/></g><text x="30" y="181" text-anchor="middle" class="v" style="fill:#173d66">0.5</text><text x="635" y="181" text-anchor="middle" class="v" style="fill:#96600b">0.5</text><text x="745" y="181" text-anchor="middle" class="v" style="fill:#3c7437">0.5</text></g><g data-step="4"><rect x="0" y="212" width="800" height="64" rx="10" fill="#eef5ea"/><path d="M62,262 H558.0" stroke="#9fb0c0" stroke-width="4"/><path d="M415.0,262 H450.0" stroke="#dca52a" stroke-width="8"/><g transform="translate(415.0,257) scale(1,1)"><path d="M-33,-9 V-20 Q-33,-25 -27,-26 L-17,-28 L-9,-40 H10 L21,-27 L30,-24 Q34,-22 34,-17 V-9 Z" fill="#173d66"/><path d="M-11,-28 L-6,-36 H0 V-28 Z M4,-28 V-36 H8 L15,-28 Z" fill="#fff"/><circle cx="-18" cy="-8" r="8" fill="#26384a" stroke="#fff" stroke-width="2.5"/><circle cx="19" cy="-8" r="8" fill="#26384a" stroke="#fff" stroke-width="2.5"/></g><text x="30" y="253" text-anchor="middle" class="v" style="fill:#173d66">0.9</text><text x="635" y="253" text-anchor="middle" class="v" style="fill:#96600b">0.1</text><text x="745" y="253" text-anchor="middle" class="v" style="fill:#3c7437">0.1</text></g><g data-step="4"><rect x="0" y="284" width="800" height="64" rx="10" fill="#fff2cf"/><path d="M62,334 H558.0" stroke="#9fb0c0" stroke-width="4"/><g transform="translate(450.0,329) scale(1,1)"><path d="M-33,-9 V-20 Q-33,-25 -27,-26 L-17,-28 L-9,-40 H10 L21,-27 L30,-24 Q34,-22 34,-17 V-9 Z" fill="#173d66"/><path d="M-11,-28 L-6,-36 H0 V-28 Z M4,-28 V-36 H8 L15,-28 Z" fill="#fff"/><circle cx="-18" cy="-8" r="8" fill="#26384a" stroke="#fff" stroke-width="2.5"/><circle cx="19" cy="-8" r="8" fill="#26384a" stroke="#fff" stroke-width="2.5"/></g><text x="30" y="325" text-anchor="middle" class="v" style="fill:#173d66">1.0</text><text x="635" y="325" text-anchor="middle" class="v" style="fill:#96600b">0.0</text><text x="745" y="325" text-anchor="middle" class="v" style="fill:#3c7437">0.0</text></g><g data-step="4"><rect x="0" y="356" width="800" height="64" rx="10" fill="#fdeeec"/><path d="M62,406 H558.0" stroke="#9fb0c0" stroke-width="4"/><path d="M520.0,406 H450.0" stroke="#dca52a" stroke-width="8"/><g transform="translate(520.0,401) scale(-1,1)"><path d="M-33,-9 V-20 Q-33,-25 -27,-26 L-17,-28 L-9,-40 H10 L21,-27 L30,-24 Q34,-22 34,-17 V-9 Z" fill="#b4433a"/><path d="M-11,-28 L-6,-36 H0 V-28 Z M4,-28 V-36 H8 L15,-28 Z" fill="#fff"/><circle cx="-18" cy="-8" r="8" fill="#26384a" stroke="#fff" stroke-width="2.5"/><circle cx="19" cy="-8" r="8" fill="#26384a" stroke="#fff" stroke-width="2.5"/></g><text x="30" y="397" text-anchor="middle" class="v" style="fill:#b4433a">1.2</text><text x="635" y="397" text-anchor="middle" class="v" style="fill:#96600b">−0.2</text><text x="745" y="397" text-anchor="middle" class="v" style="fill:#b4433a">−0.2</text></g><path data-step="3" d="M450,62 V420" stroke="#dca52a" stroke-width="3.5" stroke-dasharray="10 8"/></svg>
+              <p data-step="4">Far: it moves fast. Close: it slows down.</p></div>
+            <div class="sr-go" data-step="12"><b>ZOH</b><i>→</i></div>
+            <span class="sr-h a" data-step="1">State Space Model <span class="sw"><small data-step="1">(S4 notation)</small><small data-step="2">(Mamba notation)</small></span></span><span class="sr-h b" data-step="5">Linear RNN</span><span class="sr-same" data-step="6">Same roles</span>
+            <b class="sr-n" style="grid-row:2" data-step="1">Memory</b>
+            <div style="grid-area:2/2" class="sr-c a" data-step="1"><div class="sw"><span class="m" data-step="1">dx/dt = <b class="ck">A</b> x(t) + <b class="cw">B</b> u(t)</span><span class="m" data-step="2">d<i class="chg">h</i>/dt = <b class="ck">A</b> <i class="chg">h</i>(t) + <b class="cw">B</b> <i class="chg">x</i>(t)</span></div><div class="sw"><p data-step="2">Memory: x → h &nbsp;&nbsp; Input: u → x</p><p data-step="7">How fast it changes: h(t) must be differentiable</p></div></div>
+            <div style="grid-area:2/3" class="sr-c b" data-step="5"><span class="m">h<sub>t</sub> = <b class="ck">W<sub>h</sub></b> h<sub>t−1</sub> + <b class="cw">W<sub>x</sub></b> x<sub>t</sub></span><p data-step="7">The next value: no derivative needed</p></div>
+            <b class="sr-n" style="grid-row:3" data-step="1">Output</b>
+            <div style="grid-area:3/2" class="sr-c a" data-step="1"><div class="sw"><span class="m" data-step="1">y(t) = <b class="cr">C</b> x(t) + <i class="sk">D u(t)</i></span><span class="m" data-step="2">y(t) = <b class="cr">C</b> <i class="chg">h</i>(t) + <i class="sk">D <i class="chg">x</i>(t)</i><em class="skip" data-step="8">Skip connection</em></span></div><p data-step="8">Needs only the memory at time t</p></div>
+            <div style="grid-area:3/3" class="sr-c b" data-step="5"><span class="m">y<sub>t</sub> = <b class="cr">W<sub>y</sub></b> h<sub>t</sub></span><p data-step="8">Needs only the memory at step t</p></div>
+            <b class="sr-n" style="grid-row:4" data-step="9">Time</b>
+            <div style="grid-area:4/2" class="sr-c a fg" data-step="9"><svg viewBox="0 0 560 204" role="img" aria-label="Smooth curve of the memory with its slope at one moment"><path d="M40,14 V170 H520" fill="none" stroke="#8ea2b6" stroke-width="2"/><text x="520" y="196" text-anchor="end" class="ax">time</text><text x="26" y="26" text-anchor="end" class="ax">h</text><path d="M40.0,30.0 L47.5,36.8 L55.0,43.3 L62.5,49.5 L70.0,55.4 L77.5,61.0 L85.0,66.3 L92.5,71.3 L100.0,76.2 L107.5,80.7 L115.0,85.1 L122.5,89.2 L130.0,93.2 L137.5,96.9 L145.0,100.5 L152.5,103.9 L160.0,107.1 L167.5,110.2 L175.0,113.1 L182.5,115.9 L190.0,118.5 L197.5,121.0 L205.0,123.4 L212.5,125.7 L220.0,127.8 L227.5,129.9 L235.0,131.8 L242.5,133.7 L250.0,135.5 L257.5,137.2 L265.0,138.8 L272.5,140.3 L280.0,141.7 L287.5,143.1 L295.0,144.4 L302.5,145.7 L310.0,146.9 L317.5,148.0 L325.0,149.1 L332.5,150.1 L340.0,151.1 L347.5,152.0 L355.0,152.9 L362.5,153.7 L370.0,154.5 L377.5,155.2 L385.0,156.0 L392.5,156.6 L400.0,157.3 L407.5,157.9 L415.0,158.5 L422.5,159.1 L430.0,159.6 L437.5,160.1 L445.0,160.6 L452.5,161.1 L460.0,161.5 L467.5,161.9 L475.0,162.3 L482.5,162.7 L490.0,163.0" fill="none" stroke="#4f8a4a" stroke-width="4"/><path d="M70.0,69.4 L265.0,151.1" stroke="#b4433a" stroke-width="3.5"/><circle cx="160.0" cy="107.1" r="7" fill="#b4433a"/><text x="182.0" y="93.1" class="lb" fill="#b4433a">slope dh/dt</text></svg><div class="fg-t"><strong>Continuous</strong><span class="no-go" data-step="11">Cannot compute<br>every moment</span></div><i class="no-box" data-step="11"></i></div>
+            <div style="grid-area:4/3" class="sr-c b fg" data-step="9"><svg viewBox="0 0 560 204" role="img" aria-label="Separate dots of the memory, one jump from h t minus 1 to h t"><defs><marker id="sr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b4433a"/></marker></defs><path d="M40,14 V170 H520" fill="none" stroke="#8ea2b6" stroke-width="2"/><text x="520" y="196" text-anchor="end" class="ax">time</text><text x="26" y="26" text-anchor="end" class="ax">h</text><path d="M40.0,170 V30.0" stroke="#418cb6" stroke-width="2.5" opacity=".45"/><circle cx="40.0" cy="30.0" r="8" fill="#2f7fae"/><path d="M115.0,170 V85.1" stroke="#418cb6" stroke-width="2.5" opacity=".45"/><circle cx="115.0" cy="85.1" r="8" fill="#2f7fae"/><path d="M190.0,170 V118.5" stroke="#418cb6" stroke-width="2.5" opacity=".45"/><circle cx="190.0" cy="118.5" r="8" fill="#2f7fae"/><path d="M265.0,170 V138.8" stroke="#418cb6" stroke-width="2.5" opacity=".45"/><circle cx="265.0" cy="138.8" r="8" fill="#2f7fae"/><path d="M340.0,170 V151.1" stroke="#418cb6" stroke-width="2.5" opacity=".45"/><circle cx="340.0" cy="151.1" r="8" fill="#2f7fae"/><path d="M415.0,170 V158.5" stroke="#418cb6" stroke-width="2.5" opacity=".45"/><circle cx="415.0" cy="158.5" r="8" fill="#2f7fae"/><path d="M490.0,170 V163.0" stroke="#418cb6" stroke-width="2.5" opacity=".45"/><circle cx="490.0" cy="163.0" r="8" fill="#2f7fae"/><path d="M121.0,76.1 Q174.5,63.1 192.0,106.5" fill="none" stroke="#b4433a" stroke-width="3.5" marker-end="url(#sr-a)"/><text x="206.0" y="83.1" class="lb" fill="#b4433a">one step: h<tspan dy="6" font-size="16">t−1</tspan><tspan dy="-6"> → h</tspan><tspan dy="6" font-size="16">t</tspan></text></svg><strong>Discrete</strong></div>
+          </div>
+          <div class="zb" data-step="12"><div class="zb-in"><b class="zb-t">SSM after ZOH</b><span class="m">h<sub>t</sub> = <b class="ck">e<sup>ΔA</sup></b> h<sub>t−1</sub> + <b class="cw">A<sup>−1</sup>(e<sup>ΔA</sup> − I) B</b> x<sub>t</sub></span><b class="zb-r">Same form as the RNN</b></div><div class="zb-in mb clickable" data-step="13" data-key="zohcode" role="button" tabindex="0" aria-label="Mamba formula: open the explanation"><b class="zb-t">Mamba in code</b><span class="m">h<sub>t</sub> = <b class="ck">e<sup>ΔA</sup></b> h<sub>t−1</sub> + <b class="cw zb-n">ΔB</b> x<sub>t</sub></span><b class="zb-r">Why ΔB? <i>Click ↗</i></b></div></div>
+          <ul class="takeaways"><li data-step="10">The biggest difference is time: continuous for the SSM, discrete for the RNN.</li><li data-step="11">So we discretize with <b class="zoh">ZOH (zero-order hold)</b>: hold each input still for a step Δ.</li></ul>
+        </div>
+      </section>
+
+      <section class="slide" data-title="ZOH: Hold the Input">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body simple">
+          <p class="eyebrow">State Space Models · Zero-Order Hold</p>
+          <h2 class="slide-title">ZOH: Hold Each Input Until the Next One</h2>
+          <div class="zo2">
+            <div class="zo-c">
+              <div class="bc gate" data-step="2"><h3>A sensor gives samples</h3><p>10 Hz: one value every 0.1 s</p></div>
+              <div class="bc out" data-step="3"><h3>What is x at 0.03 s or 0.07 s?</h3><p>There is no sample there.</p></div>
+              <div class="bc hold" data-step="4"><h3>ZOH: hold the last sample</h3><span class="m">x(0.03) = x(0.07) = <b class="cw">1.0</b></span></div>
+              <div class="bc hold" data-step="5"><h3>In general</h3><span class="m">x(t) = x<sub>k</sub> &nbsp;for&nbsp; t<sub>k</sub> ≤ t &lt; t<sub>k+1</sub></span><p>Zero-order means a constant.</p></div>
+            </div>
+            <svg class="fig" viewBox="0 0 760 470" preserveAspectRatio="xMidYMid meet" role="img" aria-label="A smooth signal sampled every 0.1 second; ZOH holds each sample until the next one; the memory below still changes smoothly">
+              <g data-step="1"><path d="M70,14 V262 H738" fill="none" stroke="#8ea2b6" stroke-width="2"/><text x="70.0" y="290" text-anchor="middle" class="t">0.0 s</text><text x="200.0" y="290" text-anchor="middle" class="t">0.1</text><text x="330.0" y="290" text-anchor="middle" class="t">0.2</text><text x="460.0" y="290" text-anchor="middle" class="t">0.3</text><text x="590.0" y="290" text-anchor="middle" class="t">0.4</text><text x="720.0" y="290" text-anchor="middle" class="t">0.5</text><text x="58" y="30" text-anchor="end" class="n">x</text><path d="M70.0,192.0 C91.7,180.3 156.7,145.3 200.0,122.0 C243.3,98.7 286.7,46.2 330.0,52.0 C373.3,57.8 416.7,151.2 460.0,157.0 C503.3,162.8 546.7,91.7 590.0,87.0 C633.3,82.3 698.3,122.0 720.0,129.0" fill="none" stroke="#9fb3c6" stroke-width="4"/></g>
+              <g data-step="2"><circle cx="70.0" cy="192.0" r="8" fill="#173d66"/><text x="84.0" y="176.0" text-anchor="start" class="v">1.0</text><circle cx="200.0" cy="122.0" r="8" fill="#173d66"/><text x="200.0" y="106.0" text-anchor="middle" class="v">2.0</text><circle cx="330.0" cy="52.0" r="8" fill="#173d66"/><text x="330.0" y="36.0" text-anchor="middle" class="v">3.0</text><circle cx="460.0" cy="157.0" r="8" fill="#173d66"/><text x="460.0" y="191.0" text-anchor="middle" class="v">1.5</text><circle cx="590.0" cy="87.0" r="8" fill="#173d66"/><text x="590.0" y="71.0" text-anchor="middle" class="v">2.5</text></g>
+              <g data-step="3"><g class="qs"><path d="M109.0,262 V128.0" stroke="#8ea2b6" stroke-width="2" stroke-dasharray="4 5"/><text x="109.0" y="120.0" text-anchor="middle" class="q">?</text><path d="M161.0,262 V128.0" stroke="#8ea2b6" stroke-width="2" stroke-dasharray="4 5"/><text x="161.0" y="120.0" text-anchor="middle" class="q">?</text></g></g>
+              <g data-step="4"><path d="M70.0,192.0 H200.0" stroke="#b4433a" stroke-width="5" stroke-linecap="round"/><path d="M200.0,192.0 V122.0" stroke="#b4433a" stroke-width="2" stroke-dasharray="4 5"/><path d="M200.0,122.0 H330.0" stroke="#b4433a" stroke-width="5" stroke-linecap="round"/><path d="M330.0,122.0 V52.0" stroke="#b4433a" stroke-width="2" stroke-dasharray="4 5"/><path d="M330.0,52.0 H460.0" stroke="#b4433a" stroke-width="5" stroke-linecap="round"/><path d="M460.0,52.0 V157.0" stroke="#b4433a" stroke-width="2" stroke-dasharray="4 5"/><path d="M460.0,157.0 H590.0" stroke="#b4433a" stroke-width="5" stroke-linecap="round"/><path d="M590.0,157.0 V87.0" stroke="#b4433a" stroke-width="2" stroke-dasharray="4 5"/><path d="M590.0,87.0 H720.0" stroke="#b4433a" stroke-width="5" stroke-linecap="round"/></g>
+              <g data-step="6"><rect x="28" y="303" width="728" height="163" rx="14" fill="#eef5ea" stroke="#4f8a4a" stroke-width="4"/><text x="728" y="436" text-anchor="end" class="key">The memory keeps changing</text><path d="M70,318 V450 H738" fill="none" stroke="#8ea2b6" stroke-width="2"/><text x="60" y="336" text-anchor="end" class="n">h</text><path d="M70.0,450.0 L76.5,447.7 L83.0,445.4 L89.5,443.3 L96.0,441.3 L102.5,439.4 L109.0,437.6 L115.5,435.8 L122.0,434.2 L128.5,432.6 L135.0,431.1 L141.5,429.7 L148.0,428.3 L154.5,427.1 L161.0,425.8 L167.5,424.7 L174.0,423.6 L180.5,422.5 L187.0,421.5 L193.5,420.6 L200.0,419.7 L206.5,416.5 L213.0,413.4 L219.5,410.5 L226.0,407.8 L232.5,405.1 L239.0,402.6 L245.5,400.3 L252.0,398.0 L258.5,395.9 L265.0,393.8 L271.5,391.9 L278.0,390.0 L284.5,388.3 L291.0,386.6 L297.5,385.0 L304.0,383.5 L310.5,382.1 L317.0,380.7 L323.5,379.4 L330.0,378.2 L336.5,374.6 L343.0,371.3 L349.5,368.1 L356.0,365.1 L362.5,362.2 L369.0,359.5 L375.5,356.8 L382.0,354.4 L388.5,352.0 L395.0,349.8 L401.5,347.6 L408.0,345.6 L414.5,343.7 L421.0,341.8 L427.5,340.1 L434.0,338.4 L440.5,336.8 L447.0,335.3 L453.5,333.9 L460.0,332.5 L466.5,334.8 L473.0,336.9 L479.5,338.9 L486.0,340.8 L492.5,342.6 L499.0,344.3 L505.5,346.0 L512.0,347.5 L518.5,349.0 L525.0,350.4 L531.5,351.8 L538.0,353.1 L544.5,354.3 L551.0,355.4 L557.5,356.5 L564.0,357.6 L570.5,358.6 L577.0,359.5 L583.5,360.4 L590.0,361.3 L596.5,359.8 L603.0,358.3 L609.5,356.9 L616.0,355.6 L622.5,354.4 L629.0,353.2 L635.5,352.0 L642.0,351.0 L648.5,349.9 L655.0,349.0 L661.5,348.0 L668.0,347.2 L674.5,346.3 L681.0,345.5 L687.5,344.8 L694.0,344.1 L700.5,343.4 L707.0,342.7 L713.5,342.1 L720.0,341.5" fill="none" stroke="#4f8a4a" stroke-width="5" stroke-linejoin="round"/></g>
+            </svg>
+          </div>
+          <ul class="takeaways"><li data-step="6">Important: <b class="zoh">only the input is held still</b>. <b class="mv">The memory h(t) keeps changing.</b></li></ul>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Why Exponential?">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body simple">
+          <p class="eyebrow">State Space Models · Continuous-Time Dynamics</p>
+          <h2 class="slide-title">Where Does the Exponential Come From?</h2>
+          <div class="zo2">
+            <div class="zo-c ex">
+              <div class="bc mem" data-step="1"><h3>No new input: x = 0</h3><span class="m">dh/dt = <b class="ck">A</b> h(t)</span></div>
+              <div class="bc mem" data-step="2"><h3>Put h on one side, then integrate</h3><span class="m">dh / h = <b class="ck">A</b> dt</span><span class="m" data-step="3">ln |h(t)| = <b class="ck">A</b> t + c</span></div>
+              <div class="bc mem" data-step="4"><h3>Solve for h(t)</h3><span class="m">h(t) = e<sup><b class="ck">A</b>t + c</sup></span></div>
+            </div>
+            <svg class="fig" viewBox="0 0 760 450" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Memory falling as e to the minus t: 1.00, 0.37, 0.14, 0.05, 0.01. Every second multiplies it by 0.37">
+              <g data-step="5"><path d="M70,24 V400 H745" fill="none" stroke="#8ea2b6" stroke-width="2"/><text x="56" y="40" text-anchor="end" class="n">h</text><text x="70" y="430" text-anchor="middle" class="t">0 s</text><text x="198" y="430" text-anchor="middle" class="t">1</text><text x="326" y="430" text-anchor="middle" class="t">2</text><text x="454" y="430" text-anchor="middle" class="t">3</text><text x="582" y="430" text-anchor="middle" class="t">4</text><text x="710" y="430" text-anchor="middle" class="t">5</text><path d="M70.0,90.0 L75.1,102.2 L80.2,113.8 L85.4,125.1 L90.5,135.8 L95.6,146.2 L100.7,156.1 L105.8,165.7 L111.0,174.9 L116.1,183.7 L121.2,192.2 L126.3,200.3 L131.4,208.2 L136.6,215.7 L141.7,222.9 L146.8,229.9 L151.9,236.5 L157.0,242.9 L162.2,249.1 L167.3,255.0 L172.4,260.7 L177.5,266.2 L182.6,271.4 L187.8,276.5 L192.9,281.3 L198.0,286.0 L203.1,290.4 L208.2,294.7 L213.4,298.9 L218.5,302.8 L223.6,306.6 L228.7,310.3 L233.8,313.8 L239.0,317.2 L244.1,320.4 L249.2,323.6 L254.3,326.6 L259.4,329.4 L264.6,332.2 L269.7,334.9 L274.8,337.4 L279.9,339.9 L285.0,342.2 L290.2,344.5 L295.3,346.7 L300.4,348.8 L305.5,350.8 L310.6,352.7 L315.8,354.6 L320.9,356.3 L326.0,358.0 L331.1,359.7 L336.2,361.3 L341.4,362.8 L346.5,364.2 L351.6,365.7 L356.7,367.0 L361.8,368.3 L367.0,369.5 L372.1,370.7 L377.2,371.9 L382.3,373.0 L387.4,374.0 L392.6,375.1 L397.7,376.0 L402.8,377.0 L407.9,377.9 L413.0,378.7 L418.2,379.6 L423.3,380.4 L428.4,381.1 L433.5,381.9 L438.6,382.6 L443.8,383.3 L448.9,383.9 L454.0,384.6 L459.1,385.2 L464.2,385.8 L469.4,386.3 L474.5,386.8 L479.6,387.4 L484.7,387.9 L489.8,388.3 L495.0,388.8 L500.1,389.2 L505.2,389.7 L510.3,390.1 L515.4,390.4 L520.6,390.8 L525.7,391.2 L530.8,391.5 L535.9,391.9 L541.0,392.2 L546.2,392.5 L551.3,392.8 L556.4,393.1 L561.5,393.3 L566.6,393.6 L571.8,393.8 L576.9,394.1 L582.0,394.3 L587.1,394.5 L592.2,394.8 L597.4,395.0 L602.5,395.2 L607.6,395.4 L612.7,395.5 L617.8,395.7 L623.0,395.9 L628.1,396.0 L633.2,396.2 L638.3,396.3 L643.4,396.5 L648.6,396.6 L653.7,396.8 L658.8,396.9 L663.9,397.0 L669.0,397.1 L674.2,397.2 L679.3,397.3 L684.4,397.4 L689.5,397.5 L694.6,397.6 L699.8,397.7 L704.9,397.8 L710.0,397.9" fill="none" stroke="#4f8a4a" stroke-width="5"/><circle cx="70.0" cy="90.0" r="8" fill="#4f8a4a"/><text x="86.0" y="100.0" text-anchor="start" class="v">1.00</text><circle cx="198.0" cy="286.0" r="8" fill="#4f8a4a"/><text x="212.0" y="274.0" text-anchor="start" class="v">0.37</text><circle cx="326.0" cy="358.0" r="8" fill="#4f8a4a"/><text x="340.0" y="346.0" text-anchor="start" class="v">0.14</text><circle cx="454.0" cy="384.6" r="8" fill="#4f8a4a"/><text x="454.0" y="366.6" text-anchor="middle" class="v">0.05</text><circle cx="710.0" cy="397.9" r="8" fill="#4f8a4a"/><text x="710.0" y="379.9" text-anchor="middle" class="v">0.01</text><text x="745" y="62" text-anchor="end" class="n">Example: A = −1, c = 0</text><text x="745" y="104" text-anchor="end" class="v" style="fill:#3c7437">h(t) = e<tspan dy="-10" font-size="18">−t</tspan></text></g>
+              <g data-step="7" fill="none" stroke="#b07a10" stroke-width="3.5"><path d="M70.0,74 V48 H198.0 V270.0"/><path d="M190.0,259.0 L198.0,270.0 L206.0,259.0"/><text x="134.0" y="36" text-anchor="middle" class="v" style="fill:#96600b">× 0.37</text><path d="M210.0,236 V206 H326.0 V342.0"/><path d="M318.0,331.0 L326.0,342.0 L334.0,331.0"/><text x="268.0" y="194" text-anchor="middle" class="v" style="fill:#96600b">× 0.37</text><text x="138" y="73" text-anchor="middle" class="n" style="fill:#96600b">Δ = 1</text><text x="268" y="231" text-anchor="middle" class="n" style="fill:#96600b">Δ = 1</text></g>
+            </svg>
+          </div>
+          <div class="exr">
+            <div class="exr-l" data-step="6"><small>One step Δ later</small><span class="m">h(t + Δ) = e<sup><b class="ck">A</b>(t + Δ) + c</sup> = <b class="ck">e<sup>ΔA</sup></b> h(t)</span></div>
+            <div class="exr-a" data-step="8">→</div>
+            <div class="exr-r" data-step="8"><small>State transition in Mamba</small><span class="m"><b class="ck"><span class="ov">A</span> = e<sup>ΔA</sup></b></span></div>
+          </div>
+          <ul class="takeaways"><li data-step="9">The exponential comes from solving the continuous-time equation.</li></ul>
+        </div>
+      </section>
+
+      <section class="slide" data-title="ZOH: Add the Input">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body simple">
+          <p class="eyebrow">State Space Models · Zero-Order Hold</p>
+          <h2 class="slide-title">Add the Input: Previous Memory + New Information</h2>
+          <div class="zs">
+            <div class="zs-r " data-step="1"><span class="no">1</span><div class="zs-w"><b>Hold the input for one step</b><small>x stays the same from 0 to Δ</small></div><div class="zs-e"><span class="m">dh/dt = <b class="ck">A</b> h(t) + <b class="cw">B</b> x</span></div></div>
+            <div class="zs-r " data-step="2"><span class="no">2</span><div class="zs-w"><b>Move A h(t) left, multiply by e<sup>−At</sup></b><small>The left side becomes one derivative</small></div><div class="zs-e"><span class="m">d/dt ( e<sup>−At</sup> h(t) ) = e<sup>−At</sup> <b class="cw">B</b> x</span></div></div>
+            <div class="zs-r " data-step="3"><span class="no">3</span><div class="zs-w"><b>Integrate from 0 to Δ</b><small>Integration undoes the derivative</small></div><div class="zs-e"><span class="m">e<sup>−ΔA</sup> h(Δ) − h(0) = <span class="itg">∫<span class="lims"><i>Δ</i><i>0</i></span></span> e<sup>−At</sup> <b class="cw">B</b> x dt</span></div></div>
+            <div class="zs-r big" data-step="4"><span class="no">4</span><div class="zs-w"><b>Multiply by e<sup>ΔA</sup></b><small>Only h(Δ) stays on the left</small></div><div class="zs-e"><span class="m">h(Δ) =</span><span class="zs-p k"><span class="m"><b class="ck">e<sup>ΔA</sup></b> h(0)</span><small>Previous memory</small></span><span class="m">+</span><span class="zs-p w"><span class="m"><b class="cw">( <span class="itg">∫<span class="lims"><i>Δ</i><i>0</i></span></span> e<sup>As</sup> B ds )</b> x</span><small>New information</small></span></div></div>
+          </div>
+          <div class="exr zs-b">
+            <div class="exr-l" data-step="5"><small>Name the two weights <i>Mamba paper, Eq. 4</i></small><span class="zs-n"><span class="m"><b class="ck"><span class="ov">A</span> = e<sup>ΔA</sup></b></span><span class="m"><b class="cw"><span class="ov">B</span> = A<sup>−1</sup>( e<sup>ΔA</sup> − I ) B</b></span></span></div>
+            <div class="exr-a" data-step="6">→</div>
+            <div class="exr-r" data-step="6"><small>ZOH discretization</small><span class="m">h<sub>t</sub> = <b class="ck"><span class="ov">A</span></b> h<sub>t−1</sub> + <b class="cw"><span class="ov">B</span></b> x<sub>t</sub></span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Linear RNN and ZOH SSM">
+        <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
+        <div class="slide-body simple">
+          <p class="eyebrow">State Space Models · Zero-Order Hold</p>
+          <h2 class="slide-title">Same Formula, but the Weights Are Made Differently</h2>
+          <div class="cmp">
+            <div class="cmp-f">
+              <div class="bc gate" data-step="1"><h3>Linear RNN</h3><span class="m">h<sub>t</sub> = <b class="ck">W<sub>h</sub></b> h<sub>t−1</sub> + <b class="cw">W<sub>x</sub></b> x<sub>t</sub></span></div>
+              <div class="bc mem" data-step="2"><h3>SSM after ZOH</h3><span class="m">h<sub>t</sub> = <span class="ub ck"><b class="ck">e<sup>ΔA</sup></b><i></i><u>W<sub>h</sub></u></span> h<sub>t−1</sub> + <span class="ub cw"><b class="cw">A<sup>−1</sup>(e<sup>ΔA</sup> − I) B</b><i></i><u>W<sub>x</sub></u></span> x<sub>t</sub></span></div>
+            </div>
+            <table class="cmp-t" data-step="3"><tr><th></th><th class="r">Linear RNN</th><th class="s">SSM after ZOH</th></tr><tr class=""><th>What it learns</th><td><span class="m"><b class="ck">W<sub>h</sub></b>, <b class="cw">W<sub>x</sub></b></span></td><td><span class="m"><b class="ck">A</b>, <b class="cw">B</b></span>, <span class="of">often Δ</span></td></tr><tr class=""><th>Memory weight</th><td><span class="m"><b class="ck">W<sub>h</sub></b></span></td><td><span class="m"><b class="ck">e<sup>ΔA</sup></b></span></td></tr><tr class=""><th>Input weight</th><td><span class="m"><b class="cw">W<sub>x</sub></b></span></td><td><span class="m"><b class="cw">A<sup>−1</sup>(e<sup>ΔA</sup> − I) B</b></span></td></tr><tr class="tg"><th>Time gap</th><td>Hidden inside the weights</td><td>Written in the formula: <span class="m">Δ</span></td></tr><tr class=""><th>How it runs</th><td>Step by step</td><td>Step by step</td></tr></table>
+            <span data-step="4" class="cmp-hl" hidden></span>
+            <ul class="takeaways"><li data-step="4">Both run step by step. Only the SSM shows the time gap Δ in its weights.</li></ul>
+            <div class="ovl" data-step="5">
+              <h3>Why does it help to write Δ in the formula? <small>Example: A = −1</small></h3>
+              <svg id="rate-ovl" class="fig" viewBox="0 0 1250 484" preserveAspectRatio="xMidYMid meet" role="img" aria-label="A radar sampled at 10 Hz and then at 20 Hz. After one second the SSM keeps 0.37 at both rates; a fixed weight of 0.9 keeps 0.35 and then 0.12"></svg><span data-step="6" hidden></span><span data-step="7" hidden></span><span data-step="8" hidden></span><span data-step="9" hidden></span>
+              <ul class="takeaways"><li data-step="10">The SSM only changes Δ and keeps the same memory. The fixed weight now forgets too fast.</li></ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section class="slide" data-title="Mamba: Two Branches">
         <header class="slide-header"><img class="dgist-logo" src="assets/dgist.png" alt="DGIST"><span class="lab-header">Intelligent Radio Sensing Lab</span></header>
         <div class="slide-body simple">
@@ -194,7 +319,6 @@ Department of Electrical Engineering &amp; Computer Science</div>
           <ul class="takeaways">
             <li data-step="10"><span class="m"><b class="cu">u<sub>t</sub></b></span> sees only 4 words. It goes into the SSM, which keeps the older ones.</li>
           </ul>
-          <div class="slide-refs"><span>Example weights, window of 4 as in Mamba. A real model has an embedding before W<sub>u</sub>, and a<sub>t</sub> has many numbers, not one.</span></div>
           
         </div>
       </section>
@@ -209,7 +333,6 @@ Department of Electrical Engineering &amp; Computer Science</div>
           <ul class="takeaways">
             <li data-step="9">“keys” gets a big step and writes. “on” gets a small step and keeps.</li>
           </ul>
-          <div class="slide-refs"><span>Example weights: W<sub>Δ</sub> = 20, b<sub>Δ</sub> = −5, W<sub>B</sub> = W<sub>C</sub> = 3, A = −1. Results rounded to 2 decimals.</span></div>
         </div>
       </section>
 
@@ -223,7 +346,6 @@ Department of Electrical Engineering &amp; Computer Science</div>
           <ul class="takeaways">
             <li data-step="10">“keys” has left the Conv1D window, but the memory still holds it: 0.50 → 0.45.</li>
           </ul>
-          <div class="slide-refs"><span>Same example weights, one state. The skip term D u<sub>t</sub> is left out.</span></div>
           
         </div>
       </section>
@@ -238,7 +360,6 @@ Department of Electrical Engineering &amp; Computer Science</div>
           <ul class="takeaways">
             <li data-step="10">The slow state still holds “keys”. The fast state has mostly let it go.</li>
           </ul>
-          <div class="slide-refs"><span>Same u<sub>t</sub> and Δ<sub>t</sub> as the last page. Example weights: W<sub>B</sub> = (3, 2, 4), W<sub>C</sub> = (3, 2, 1). Mamba uses N = 16. D u<sub>t</sub> is left out.</span></div>
         </div>
       </section>
 
@@ -297,7 +418,6 @@ Department of Electrical Engineering &amp; Computer Science</div>
               <div class="ask" data-step="4">From what we have seen so far, they look the same.<br><b>So what is the difference?</b></div>
             </div>
           </div>
-          <div class="slide-refs"><span>Linear form of the gated RNN: no tanh, and the gates see only the input. LSTM and GRU gates also see H<sub>t−1</sub>.</span></div>
         </div>
       </section>
 
@@ -348,7 +468,6 @@ Department of Electrical Engineering &amp; Computer Science</div>
           <ul class="takeaways">
             <li data-step="8">Same states, same gradient through time. Only the way we write the weights is different.</li>
           </ul>
-          <div class="slide-refs"><span>Example: A = −1, B = 10, Δ = 0.105. One limit: for one real state, e<sup>ΔA</sup> is always positive, but W<sub>h</sub> can be negative.</span></div>
         </div>
       </section>
 
@@ -361,7 +480,6 @@ Department of Electrical Engineering &amp; Computer Science</div>
           <ul class="takeaways">
             <li data-step="6">The SSM only changes Δ and keeps the same memory. The fixed weight now forgets too fast.</li>
           </ul>
-          <div class="slide-refs"><span>Example with A = −1, with no new training. Weights are shown to 3 decimals.</span></div>
         </div>
       </section>
 
@@ -383,7 +501,6 @@ Department of Electrical Engineering &amp; Computer Science</div>
           <ul class="takeaways">
             <li data-step="7">Both are gated and linear. Mamba gets its gate from discretization.</li>
           </ul>
-          <div class="slide-refs"><span>Δ<sub>t</sub> is a learned step size, not real clock time.</span></div>
         </div>
       </section>
 
@@ -613,7 +730,7 @@ Department of Electrical Engineering &amp; Computer Science</div>
           <ul class="takeaways">
             <li data-step="5">An RNN squeezes the past into one state. A Transformer keeps a K and a V for every word.</li>
           </ul>
-          <div class="slide-refs"><span class="slide-ref">A. Vaswani et al., “Attention Is All You Need,” <i>NeurIPS</i>, 2017.</span><span>V uses the same example numbers as the RNN pages.</span></div>
+          <div class="slide-refs"><span class="slide-ref">A. Vaswani et al., “Attention Is All You Need,” <i>NeurIPS</i>, 2017.</span></div>
         </div>
       </section>
 
@@ -626,7 +743,7 @@ Department of Electrical Engineering &amp; Computer Science</div>
           <ul class="takeaways">
             <li data-step="5">The weight comes from how well a word matches, not from passing through every word between.</li>
           </ul>
-          <div class="slide-refs"><span class="slide-ref">A. Vaswani et al., “Attention Is All You Need,” <i>NeurIPS</i>, 2017.</span><span>Example scores, one head, no scaling by √d.</span></div>
+          <div class="slide-refs"><span class="slide-ref">A. Vaswani et al., “Attention Is All You Need,” <i>NeurIPS</i>, 2017.</span></div>
         </div>
       </section>
 
@@ -642,7 +759,6 @@ Department of Electrical Engineering &amp; Computer Science</div>
           <ul class="takeaways">
             <li data-step="6">No repeated multiplication, so old words do not fade on the way.</li>
           </ul>
-          <div class="slide-refs"><span>The stored V never changes, but softmax splits attention over all words, so a weak match can still get a small weight.</span></div>
         </div>
       </section>
 
@@ -656,7 +772,6 @@ Department of Electrical Engineering &amp; Computer Science</div>
           <ul class="takeaways">
             <li data-step="6">Nothing fades, but every new word takes more memory and more time to read.</li>
           </ul>
-          <div class="slide-refs"><span>Example: a 7B model with 16-bit numbers, one sequence. 1K = 1,024 tokens, 1 GB = 2<sup>30</sup> bytes.</span></div>
         </div>
       </section>
 
@@ -680,7 +795,6 @@ Department of Electrical Engineering &amp; Computer Science</div>
           <ul class="takeaways">
             <li data-step="6">From keeping everything to choosing what to keep: the next part.</li>
           </ul>
-          <div class="slide-refs"><span>Click a name to see its papers.</span></div>
         </div>
       </section>
 
@@ -692,6 +806,7 @@ Department of Electrical Engineering &amp; Computer Science</div>
           <p class="pop-question" id="pop-question"></p>
           <p class="pop-formula" id="pop-formula" hidden></p>
           <p class="pop-link" id="pop-link" hidden></p>
+          <div id="pop-body" hidden></div>
           <ol class="pop-papers" id="pop-papers"></ol>
         </div>
       </div>
@@ -711,9 +826,9 @@ Department of Electrical Engineering &amp; Computer Science</div>
     </footer>
   </div>
 
-  <script src="papers.js?v=89"></script>
-  <script src="evolution.js?v=89"></script>
-  <script src="rnn.js?v=89"></script>
-  <script src="app.js?v=89"></script>
+  <script src="papers.js?v=144"></script>
+  <script src="evolution.js?v=144"></script>
+  <script src="rnn.js?v=144"></script>
+  <script src="app.js?v=144"></script>
 </body>
 </html>

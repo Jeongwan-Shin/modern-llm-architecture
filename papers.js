@@ -1,6 +1,28 @@
 /* Representative papers shown when a node (or edge label) on the maps is clicked.
    Years are first public release. ★ = key paper. */
 window.PAPERS = {
+  /* ---------- page 9, yellow box: a page of its own, not a paper list ---------- */
+  zohcode: {
+    lane: 'Mamba in code', title: 'Does Mamba Use Exact ZOH?',
+    html: `<div class="zc">
+        <div class="zc-l">
+          <h4>The official Mamba code</h4>
+          <pre><i>dA</i> = torch.exp(torch.einsum(<u>"bd,dn-&gt;bdn"</u>, dt, A))
+<i>dB</i> = torch.einsum(<u>"bd,bn-&gt;bdn"</u>, dt, B)</pre>
+          <table class="zc-t"><tr><th></th><th>Exact ZOH</th><th>Mamba code</th></tr>
+            <tr><td class="m ck"><span class="ov">A</span></td><td class="m">e<sup>ΔA</sup></td><td class="m">e<sup>ΔA</sup><small>same</small></td></tr>
+            <tr><td class="m cw"><span class="ov">B</span></td><td class="m">A<sup>−1</sup>(e<sup>ΔA</sup> − I) B</td><td class="m cw">ΔB<small>simpler</small></td></tr></table>
+        </div>
+        <div class="zc-r">
+          <h4>Why this works: Taylor expansion</h4>
+          <div class="zc-e m"><span>e<sup>ΔA</sup></span><span>= I + ΔA + (ΔA)<sup>2</sup>/2 + …</span><span class="cw"><span class="ov">B</span></span><span>= A<sup>−1</sup>(e<sup>ΔA</sup> − I) B</span><span></span><span>= (Δ + Δ<sup>2</sup>A/2 + …) B</span><span></span><span class="cw">≈ ΔB</span></div>
+          <table class="zc-n"><tr><th>A = −1, B = 1</th><th>Exact <span class="ov">B</span></th><th>ΔB</th></tr><tr><th>Δ = 0.01</th><td>0.010</td><td>0.010</td></tr><tr><th>Δ = 0.1</th><td>0.095</td><td>0.100</td></tr><tr><th>Δ = 1</th><td>0.632</td><td>1.000</td></tr></table>
+        </div>
+      </div>
+      <ul class="zc-k"><li>A good match when ΔA is small. The gap grows with Δ.</li><li>So Mamba does not promise the same memory at every sampling rate.</li></ul>
+      <div class="zc-s"><blockquote>“Mamba-1 and Mamba-2 actually used an additional approximation in the released implementation.”<cite>Mamba-3 paper (2026), Section 3.1.1, Overview of Exponential-Adjusted Discretization <a href="https://arxiv.org/pdf/2603.15569#page=5" target="_blank" rel="noopener noreferrer">arXiv 2603.15569 ↗</a></cite></blockquote>
+        <p><b>Sources</b> <a href="https://github.com/state-spaces/mamba/issues/129" target="_blank" rel="noopener noreferrer">GitHub issue #129 ↗</a> Albert Gu (Mamba author): simpler code, similar performance expected. &nbsp;·&nbsp; <a href="https://github.com/state-spaces/mamba/blob/main/mamba_ssm/modules/mamba_simple.py" target="_blank" rel="noopener noreferrer">Code: mamba_simple.py ↗</a></p></div>`,
+  },
   /* ---------- recurrence ---------- */
   rnn: {
     lane: 'Recurrence', title: 'Vanilla RNN', question: 'Can a network carry a hidden state through time?',
@@ -45,6 +67,14 @@ window.PAPERS = {
     papers: [
       { star: true, year: 2023, title: 'Resurrecting Recurrent Neural Networks for Long Sequences', by: 'Orvieto et al. · ICML 2023', note: 'Makes the recurrence linear and diagonal, and matches deep SSMs on long sequences (LRU).' },
       { year: 2017, title: 'Parallelizing Linear Recurrent Neural Nets Over Sequence Length', by: 'Martin, Cundy · ICLR 2018', note: 'Parallel scan for linear recurrences.' },
+    ],
+  },
+  lrnn: {
+    lane: 'Recurrence', title: 'Gated Linear RNN and Linear RNN', question: 'Can an RNN be trained in parallel over time?',
+    papers: [
+      { star: true, year: 2016, title: 'Quasi-Recurrent Neural Networks', by: 'Bradbury et al. · ICLR 2017', note: 'Gates computed in parallel; only a light element-wise recurrence stays sequential.' },
+      { year: 2017, title: 'Simple Recurrent Units for Highly Parallelizable Recurrence', by: 'Lei et al. · EMNLP 2018', note: 'A highly parallelizable recurrent unit.' },
+      { star: true, year: 2017, title: 'Parallelizing Linear Recurrent Neural Nets Over Sequence Length', by: 'Martin, Cundy · ICLR 2018', note: 'Parallel scan for linear recurrences.' },
     ],
   },
   linrnn: {
