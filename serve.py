@@ -1,4 +1,5 @@
 """Static file server with HTTP Range support so videos can be seeked in the browser."""
+import json
 import os
 import re
 import sys
@@ -50,6 +51,34 @@ class RangeHandler(SimpleHTTPRequestHandler):
             pass
         finally:
             self._remaining = None
+
+    def do_POST(self):
+        """presenter.html saves its notes here: POST /notes with a JSON object of strings."""
+        if self.path.split("?")[0] != "/notes":
+            self.send_error(404)
+            return
+        n = int(self.headers.get("Content-Length") or 0)
+        if n <= 0 or n > 2_000_000:
+            self.send_error(413)
+            return
+        try:
+            data = json.loads(self.rfile.read(n).decode("utf-8"))
+            if not isinstance(data, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in data.items()):
+                raise ValueError
+        except ValueError:
+            self.send_error(400, "Expected a JSON object of strings")
+            return
+        root = os.path.dirname(os.path.abspath(__file__))
+        tmp = os.path.join(root, "notes.json.tmp")
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2, sort_keys=True)
+        os.replace(tmp, os.path.join(root, "notes.json"))
+        body = b'{"ok":true}'
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
     def end_headers(self):
         if not self.headers.get("Range"):

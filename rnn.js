@@ -915,7 +915,10 @@
     const svg = document.getElementById(id); if (!svg) return;
     const { g, box, op, go } = flow(svg, id), M = 132, R = 348, lit = { 2: [], 3: [], 4: [] };
     const add = (k, fn) => { const n = g.childNodes.length; fn(); lit[k].push(...[...g.childNodes].slice(n).filter(e => /rect|circle/.test(e.tagName))); };
-    const b = (t, x, y) => box(t, x, y, 150, 42, '#fff', C.line);
+    const b = (t, x, y) => { box(t, x, y, 150, 42, '#fff', C.line);
+      if (t !== 'SiLU' || id !== 'mamba-two') return; // page 14: SiLU opens a popup
+      label(g, '↗', x + 56, y + 28, 19, { 'font-weight': 800, fill: '#1f6a97' });
+      [...g.childNodes].slice(-3).forEach((e, i) => { e.classList.add('clickable'); e.dataset.key = 'silu'; if (!i) { e.setAttribute('tabindex', 0); e.setAttribute('role', 'button'); e.setAttribute('aria-label', 'SiLU: open the explanation'); } }); };
     math(g, 'x_{t}', 240, 22, 28); go(`M228,30 H${M} V58`); go(`M252,30 H${R} V58`);
     add(2, () => { b('Linear', M, 60); b('Conv1D', M, 126); b('SiLU', M, 192); box('Selective SSM', M, 260, 228, 76, C.ssmBg, C.ssm, { sw: 3.5, size: 24 }); });
     go(`M${M},102 V124`); go(`M${M},168 V190`); go(`M${M},234 V258`); go(`M${M},336 V366`); math(g, 'y_{t}', M + 24, 358, 24);
@@ -923,6 +926,77 @@
     add(4, () => { op('×', M, 386); b('Linear', M, 430); }); go(`M${M},404 V428`); go(`M${M + 75},451 H${M + 112}`); math(g, 'o_{t}', M + 132, 458, 28);
     const again = id === 'mamba-again', ssm = lit[2][lit[2].length - 1];
     marks.push((slide, step) => slide.contains(svg) && (again ? ssm.classList.toggle('lit', step >= 2) : Object.entries(lit).forEach(([k, es]) => es.forEach(e => e.classList.toggle('lit', +k === step)))));
+  });
+  // page 11: sliders for A (the curve) and Δ (how far one step goes along it)
+  (function decay() {
+    const svg = document.getElementById('decay'), box = document.getElementById('decay-c'); if (!svg) return;
+    const g = document.getElementById('decay-g'), s = document.getElementById('decay-s'), [ia, id] = box.querySelectorAll('input'), [oa, od] = box.querySelectorAll('output');
+    const X = t => 70 + 128 * t, Y = v => 400 - 310 * v, GOLD = '#b07a10', INK = 'fill:#96600b';
+    const curve = a => 'M' + Array.from({ length: 101 }, (_, i) => `${X(i / 20).toFixed(1)},${Y(Math.exp(a * i / 20)).toFixed(1)}`).join(' L');
+    const text = (p, t, x, y, cls, style, anchor = 'middle') => el('text', { x, y, class: cls, style, 'text-anchor': anchor }, p, t);
+    const draw = () => {
+      const a = +ia.value, d = +id.value, keep = Math.exp(a * d), n = Math.floor(5 / d + 1e-6);
+      oa.textContent = num(a, 1); od.textContent = d.toFixed(1) + ' s'; g.replaceChildren(); s.replaceChildren();
+      if (a !== -1) { el('path', { d: curve(-1), fill: 'none', stroke: '#a9b8c6', 'stroke-width': 3, 'stroke-dasharray': '9 8' }, g); }
+      el('path', { d: curve(a), fill: 'none', stroke: '#4f8a4a', 'stroke-width': 5 }, g);
+      const f = text(g, 'h(t) = e', 745, 62, 'v', 'fill:#3c7437', 'end'); el('tspan', { dy: -10, 'font-size': 18 }, f, (a === -1 ? '−' : num(a, 1)) + 't'); text(g, 'c = 0', 745, 96, 'n', null, 'end');
+      for (let i = 0; i <= n; i++) {
+        const v = Math.exp(a * d * i), x = X(i * d), y = Y(v); el('circle', { cx: x, cy: y, r: d < .25 ? 5 : 8, fill: '#4f8a4a' }, g);
+        if (!i) text(g, '1.00', 58, y + 9, 'v', null, 'end');
+        else if ((i === 1 || d >= .8) && v >= .005) i < 3 && x < 640 ? text(g, num(v), x + 14, y - 12, 'v', null, 'start') : text(g, num(v), x, y - 18, 'v');
+      }
+      const hop = (x0, y0, x1, y1, top) => { el('path', { d: `M${x0},${y0} V${top} H${x1} V${y1} M${x1 - 8},${y1 - 11} L${x1},${y1} L${x1 + 8},${y1 - 11}`, fill: 'none', stroke: GOLD, 'stroke-width': 3.5 }, s);
+        text(s, '× ' + num(keep), Math.max((x0 + x1) / 2, 118), top - 12, 'v', INK); if (x1 - x0 > 84) text(s, 'Δ = ' + (d % 1 ? d.toFixed(1) : d), (x0 + x1) / 2, top + 25, 'n', INK); };
+      hop(70, 74, X(d), Y(keep) - 16, 48);
+      if (d >= .8) { const y1 = Y(keep); hop(X(d) + 12, y1 - 50, X(2 * d), Y(keep * keep) - 16, y1 - 80); }
+    };
+    const reset = () => { ia.value = -1; id.value = 1; draw(); };
+    [ia, id].forEach(e => { e.addEventListener('input', draw); e.addEventListener('keydown', k => { if (/^Arrow/.test(k.key)) k.stopPropagation(); }); e.addEventListener('pointerup', () => setTimeout(() => e.blur())); });
+    ['click', 'touchstart', 'touchend'].forEach(t => box.addEventListener(t, e => e.stopPropagation(), { passive: true })); // a drag never moves the deck
+    marks.push((slide, step) => { if (slide.contains(svg) && step < 5) reset(); }); 
+    const q = new URLSearchParams(location.search); if (q.has('a')) ia.value = q.get('a'); if (q.has('d')) id.value = q.get('d'); draw(); // ?a=-0.5&d=0.1 opens with these values
+  })();
+  // page 12: B̄ is the area under e^{As}B from 0 to Δ (A = −1, B = 1)
+  (function bbar() {
+    const box = document.getElementById('bbar'), svg = document.getElementById('bbar-s'); if (!svg) return;
+    const r = box.querySelector('input'), out = box.querySelector('output'), [old, nw] = box.querySelectorAll('.bi-b span'), btn = [...box.querySelectorAll('button')];
+    const X = s => 60 + 122 * s, Y = v => 210 - 176 * v, RED = '#b4433a', pts = (to, n = 80) => Array.from({ length: n + 1 }, (_, i) => `${X(to * i / n).toFixed(1)},${Y(Math.exp(-to * i / n)).toFixed(1)}`).join(' L');
+    const t = (s, x, y, cls, style, anchor = 'middle') => el('text', { x, y, class: cls, style, 'text-anchor': anchor }, svg, s);
+    const draw = () => {
+      const d = +r.value, b = 1 - Math.exp(-d); svg.replaceChildren(); out.textContent = d.toFixed(2);
+      el('path', { d: `M${X(0)},${Y(0)} L${pts(d)} L${X(d)},${Y(0)} Z`, fill: '#f3b9b2' }, svg);
+      el('path', { d: 'M60,16 V210 H690', fill: 'none', stroke: '#8ea2b6', 'stroke-width': 2 }, svg); el('path', { d: 'M' + pts(5), fill: 'none', stroke: '#4f8a4a', 'stroke-width': 4.5 }, svg);
+      el('path', { d: `M${X(d)},210 V${Y(Math.exp(-d)) - 14}`, stroke: RED, 'stroke-width': 3.5 }, svg); t('Δ', X(d), Y(Math.exp(-d)) - 22, 'v', 'fill:' + RED, d < .3 ? 'start' : 'middle');
+      t('1', 48, Y(1) + 7, 't', null, 'end'); for (let i = 0; i <= 5; i++) t(i, X(i), 232, 't'); t('s: how long ago the input came in', 375, 257, 'n');
+      el('tspan', { dy: -9, 'font-size': 15 }, t('what is left of it: e', 690, 48, 'n', 'fill:#3c7437', 'end'), '−s');
+      const w = t('red area = ', 690, 92, 'v', 'fill:' + RED, 'end'); el('tspan', { 'font-size': 32 }, w, b.toFixed(4));
+      old.style.flexBasis = 100 - 100 * b + '%'; nw.style.flexBasis = 100 * b + '%'; old.textContent = b > .72 ? '' : `Old memory ${(100 - 100 * b).toFixed(0)}%`; nw.textContent = b < .28 ? '' : `New input ${(100 * b).toFixed(0)}%`;
+      btn.forEach(e => e.classList.toggle('on', +e.dataset.d === d));
+    };
+    r.addEventListener('input', draw); r.addEventListener('keydown', k => { if (/^Arrow/.test(k.key)) k.stopPropagation(); }); r.addEventListener('pointerup', () => setTimeout(() => r.blur()));
+    btn.forEach(e => e.addEventListener('click', () => { r.value = e.dataset.d; draw(); e.blur(); }));
+    [r.parentNode, box.querySelector('.bi-t')].forEach(c => ['click', 'touchstart', 'touchend'].forEach(n => c.addEventListener(n, e => e.stopPropagation(), { passive: true })));
+    marks.push((slide, step) => { if (slide.contains(svg) && step < 13) { r.value = 1; draw(); } });
+    const q = new URLSearchParams(location.search); if (q.has('d')) r.value = q.get('d'); draw();
+  })();
+  // pages 15-18: the page-14 block, small, on the left; amber = now, blue = already explained
+  [[15, s => s < 1 ? [] : s < 4 ? [0] : s < 10 ? [1, 2] : [3], ''], [16, () => [3], 'sets its weights'], [17, () => [3], 'runs the memory'], [18, () => [3], 'three states'],
+    [19, s => s < 1 ? [] : s < 2 ? [3] : s < 3 ? [5] : s < 4 ? [6] : s < 8 ? [7] : [6], '', s => s < 3 ? [0, 1, 2, 3] : s < 4 ? [0, 1, 2, 3, 5] : [0, 1, 2, 3, 5, 6, 7]]].forEach(([n, now, sub, past]) => { // parts: 0-3 left branch, 4 last Linear, 5-6 gate branch, 7 ×
+    const svg = document.getElementById('map-' + n); if (!svg) return;
+    const { g, op, go } = flow(svg, 'map' + n), L = 84, R = 199, parts = []; g.removeAttribute('data-step');
+    const box = (t, x, y, w, hh, side, size = 20) => { const p = el('g', { class: 'mp' + (side ? ' side' : '') }, g); el('rect', { x: x - w / 2, y, width: w, height: hh, rx: 9 }, p); el('text', { x, y: y + (t === 'Selective SSM' && sub ? 40 : hh / 2 + 7), 'text-anchor': 'middle', style: `font-size:${size}px` }, p, t); return p; };
+    math(g, 'x_{t}', 141, 24, 28); go(`M124,30 H${L} V58`); go(`M158,30 H${R} V58`);
+    parts.push(box('Linear', L, 62, 140, 46)); go(`M${L},108 V134`); parts.push(box('Conv1D', L, 138, 140, 46)); go(`M${L},184 V210`); parts.push(box('SiLU', L, 214, 140, 46)); if (n !== 18) { go(`M${L},260 V298`); math(g, 'u_{t}', L + 24, 284, 24); }
+    const ssm = box('Selective SSM', L, 302, 156, 88); parts.push(ssm);
+    if (n === 18) { // one input goes into three memories at the same time
+      ssm.querySelector('text').setAttribute('y', 325); const XS = [34, L, 134], K = [C.dark, '#2f7fb0', '#b4433a'];
+      XS.forEach((x, i) => { go(`M${L},260 V274 H${x} V298`); const c = el('g', { class: 'tri', style: `--dx:${L - x}px` }, ssm); el('rect', { x: x - 23, y: 338, width: 46, height: 42, rx: 7, style: `fill:${K[i]};stroke:none` }, c); el('text', { x, y: 365, 'text-anchor': 'middle', style: 'font-size:16px;fill:#fff' }, c, ['slow', 'med', 'fast'][i]); });
+      el('path', { d: `M34,390 V401 H134 V390`, fill: 'none', stroke: C.line, 'stroke-width': 2.4 }, g); math(g, 'u_{t}', L + 25, 291, 20);
+    } else if (sub) el('text', { x: L, y: 368, 'text-anchor': 'middle', style: 'font-size:17px', class: 'sub' }, ssm, sub);
+    parts[5] = box('Linear', R, 62, 76, 46, 1, 18); go(`M${R},108 V210`); if (n === 19) math(g, 'W_{z}', R + 22, 136, 22).style.fill = '#6b4a8f'; parts[6] = box('SiLU', R, 214, 76, 46, 1, 18); go(`M${R},260 V436 H${L + 22}`); math(g, 'z_{t}', R - 24, 426, 24);
+    go(`M${L},390 V414`); math(g, 'y_{t}', L + (n === 18 ? 34 : 26), n === 18 ? 424 : 412, 24); op('×', L, 436); parts[7] = g.childNodes[g.childNodes.length - 2]; parts[7].classList.add('mo'); go(`M${L},454 V478`); parts[4] = box('Linear', L, 482, 140, 46); go(`M${L},528 V552`); math(g, 'o_{t}', L, 576, 28);
+    const mark = step => { const on = now(step); parts.forEach((p, i) => { p.classList.toggle('now', on.includes(i)); p.classList.toggle('done', !on.includes(i) && (past ? past(step).includes(i) : on.length > 0 && i < on[0])); }); };
+    mark(0); marks.push((slide, step) => { if (slide.contains(svg)) mark(step); });
   });
   // causal Conv1D, kernel 4 as in Mamba; x is one-hot over a five-word vocabulary and a = W_u x picks one weight
   const CW = ['The', 'keys', 'on', 'the', 'table', 'near'], CV = ['the', 'keys', 'on', 'table', 'near'], CWU = [.2, .9, -.3, -.4, .1], CI = CW.map(w => CV.indexOf(w.toLowerCase())), CA = CI.map(i => CWU[i]), CK = [.5, .3, .2, .1];
@@ -953,7 +1027,7 @@
         label(svg, 'The 1 picks the weight of “keys”', 625, 444, 29, { 'font-weight': 750, fill: red });
         return;
       }
-      math(svg, 'x_{t}', -14, 152, 34);
+      math(svg, 'x_{t}', 4, 152, 34);
       CV.forEach((v, n) => label(svg, v, 92, 78 + n * 36, 24, { 'text-anchor': 'end', 'font-weight': 650, fill: n === 1 ? red : C.muted }));
       CW.forEach((w, i) => { const k = i === 1; label(svg, w, X(i), 38, 28, { 'font-weight': 750, fill: k ? red : C.ink }); hot(i, X(i), 52, 64, 36, 24); });
       if (step === 1) { label(svg, 'One-hot vector: 1 at the word, 0 everywhere else', 625, 304, 30, { 'font-weight': 750 }); label(svg, 'vocabulary of 5 words, so each vector is 5 × 1', 625, 350, 27, { 'font-weight': 600, fill: C.muted }); return; }
@@ -988,9 +1062,25 @@
     label(svg, CNOTE[cur], 625, 462, 26, { 'font-weight': 700, fill: '#b4433a' });
   });
   // page 9: u_t → Keep, Write, Read, one operation per click; page 10: the same values flowing through the memory
+  ['set-f', 'gate-f'].forEach(id => { const f = document.getElementById(id); if (f) marks.push((slide, step) => { if (slide.contains(f)) f.querySelectorAll('.fx').forEach(e => e.classList.toggle('fl', e.dataset.f.split(' ').includes(String(step)))); }); }); // pages 16, 19: the formula part in use flashes
+  // page 23: token index (even steps) against the internal clock τ = ΣΔ
+  live('inner-clock', (svg, step) => {
+    if (!step) return;
+    const W = ['The', 'keys', 'on', 'the', 'table', 'near', 'the', 'door', 'inside', 'the', 'room'], D = [.01, 2, .01, .01, .02, .01, .01, .02, .01, .01, .02], RED = '#b4433a', G = '#3c7437', X = i => 190 + i * 100, T = t => 190 + t * 455;
+    let s = 0; const tau = D.map(d => s += d), name = (t, y, f = C.muted) => label(svg, t, 0, y, 24, { 'text-anchor': 'start', 'font-weight': 750, fill: f }), b = { 'font-weight': 750 };
+    name('Token', 92); W.forEach((w, i) => { label(svg, w, X(i), 72, 27, { 'font-weight': 800, fill: i === 1 ? RED : C.ink }); label(svg, i + 1, X(i), 100, 20, { 'font-weight': 650, fill: C.muted }); });
+    if (step >= 2) { math(svg, 'Δ_{t}', 20, 140, 30); label(svg, 'step', 78, 139, 22, { 'font-weight': 700, fill: C.muted }); D.forEach((d, i) => { el('rect', { x: X(i) - 38, y: 114, width: 76, height: 37, rx: 8, fill: i === 1 ? C.attnBg : C.linBg, stroke: i === 1 ? C.attn : C.lin, 'stroke-width': 2 }, svg); label(svg, d.toFixed(2), X(i), 141, 24, { ...b, fill: i === 1 ? RED : HUE.keep }); }); }
+    if (step >= 3) { math(svg, 'τ_{t}', 16, 188, 30); label(svg, 'sum', 78, 187, 22, { 'font-weight': 700, fill: C.muted }); tau.forEach((t, i) => { label(svg, t.toFixed(2), X(i), 187, 24, { ...b, fill: G }); }); }
+    if (step >= 4) { name('Internal', 258, G); name('clock', 284, G); el('path', { d: `M${T(0)},272 H1180`, stroke: G, 'stroke-width': 4 }, svg); [0, 1, 2].forEach(t => { el('path', { d: `M${T(t)},264 V280`, stroke: G, 'stroke-width': 3 }, svg); label(svg, t, T(t) - (t === 2 ? 20 : 0), 305, 21, { 'font-weight': 700, fill: C.muted }); }); math(svg, 'τ_{t} = Δ_{1} + Δ_{2} + … + Δ_{t}', 418, 326, 28);
+      tau.forEach((t, i) => { const p = el('path', { d: `M${X(i)},198 L${T(t)},262`, stroke: i === 1 ? RED : '#b9cbb5', 'stroke-width': i === 1 ? 3.5 : 2, fill: 'none' }, svg), c = el('circle', { cx: T(t), cy: 272, r: i === 1 ? 9 : 6, fill: i === 1 ? RED : G }, svg);
+        if (step === 4) { c.animate([{ transform: `translate(${X(i) - T(t)}px,-74px)` }, { transform: 'none' }], { duration: 900, easing: 'ease-in-out' }); p.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1100 }); } }); }
+    if (step >= 5) { const br = (a, z, y, d, f) => el('path', { d: `M${a},${y + d} V${y} H${z} V${y + d}`, fill: 'none', stroke: f, 'stroke-width': 3.5 }, svg);
+      br(X(1), X(10), 30, 12, C.rnn); el('rect', { x: X(6) - 140, y: 12, width: 280, height: 34, fill: '#fff' }, svg); label(svg, '9 tokens after “keys”', X(6), 38, 25, { 'font-weight': 800, fill: '#1f6a97' });
+      br(T(tau[1]), T(tau[10]), 304, -12, G); label(svg, 'only 0.12', (T(tau[1]) + T(tau[10])) / 2, 332, 27, { 'font-weight': 800, fill: G }); }
+  });
   live('mamba-set', (svg, step, go) => {
     if (!step) return;
-    const on = step >= 8, v = on ? SO : SK, n = num, Y = { keep: 62, write: 190, read: 312 }, X1 = 485, X2 = 745, X3 = 990;
+    const on = step >= 8, v = on ? SO : SK, n = num, Y = { keep: 62, write: 190, read: 312 }, X1 = 485, X2 = 745, X3 = 1016;
     const T = { keep: [C.linBg, C.lin, '#fff8e6'], write: [C.attnBg, C.attn, '#fdf0ee'], read: [C.ssmBg, C.ssm, '#eef5ea'] };
     const tile = (row, sym, val, x, at, w = 130, bar) => { if (step < at) return; el('rect', { x: x - w / 2, y: Y[row] - 42, width: w, height: 84, rx: 12, fill: at === step ? T[row][0] : '#fff', stroke: T[row][1], 'stroke-width': at === step ? 5 : 2.6 }, svg);
       bar ? barred(svg, sym, x, Y[row] - 10, 28) : math(svg, sym, x, Y[row] - 12, sym.length > 8 ? 23 : 28); label(svg, val, x, Y[row] + 31, 32, { 'font-weight': 800, fill: HUE[row] }); };
@@ -1001,14 +1091,14 @@
     label(svg, on ? '“on”' : '“keys”', 77, 110, 30, { 'font-weight': 800 }); math(svg, 'u_{t}', 77, 186, 50).style.fill = HUE.u; label(svg, n(v.u), 77, 254, 40, { 'font-weight': 800, fill: HUE.u });
     link('keep', 300, 398, 2, 'W_{Δ} , b_{Δ}', '× 20 − 5'); tile('keep', 'W_{Δ} u_{t} + b_{Δ}', n(v.L), X1, 2, 170);
     link('keep', 570, 678, 3, 'softplus'); tile('keep', 'Δ_{t}', n(v.D), X2, 3);
-    link('keep', 810, 923, 4, 'e^{Δ A}', 'A = −1'); tile('keep', 'A', n(v.A), X3, 4, 130, 1);
+    link('keep', 810, 949, 4, 'e^{Δ A}', 'Let A = −1'); tile('keep', 'A', n(v.A), X3, 4, 130, 1);
     link('write', 300, 418, 5, 'W_{B}', '× 3'); tile('write', 'B_{t}', n(v.B), X1, 5);
-    if (step >= 6) { go(`M550,${Y.write} H718`, 'attn'); go(`M${X2},106 V163`, 'lin'); math(svg, 'Δ_{t}', X2 + 30, 148, 26); el('circle', { cx: X2, cy: Y.write, r: 25, fill: '#fff', stroke: C.dark, 'stroke-width': 3 }, svg); label(svg, '×', X2, Y.write + 12, 34, { 'font-weight': 700, fill: C.dark }); go(`M770,${Y.write} H923`, 'attn'); }
+    if (step >= 6) { go(`M550,${Y.write} H718`, 'attn'); go(`M${X2},106 V163`, 'lin'); math(svg, 'Δ_{t}', X2 + 30, 148, 26); el('circle', { cx: X2, cy: Y.write, r: 25, fill: '#fff', stroke: C.dark, 'stroke-width': 3 }, svg); label(svg, '×', X2, Y.write + 12, 34, { 'font-weight': 700, fill: C.dark }); go(`M770,${Y.write} H949`, 'attn'); }
     tile('write', 'B', n(v.Bb), X3, 6, 130, 1);
-    link('read', 300, 923, 7, 'W_{C}', '× 3'); tile('read', 'C_{t}', n(v.C), X3, 7);
+    link('read', 300, 949, 7, 'W_{C}', '× 3'); tile('read', 'C_{t}', n(v.C), X3, 7);
     if (on) [['keep', 'A'], ['write', 'Bb'], ['read', 'C']].forEach(([k, q]) => { label(svg, '“keys”', 1152, Y[k] - 8, 22, { 'font-weight': 650, fill: C.muted }); label(svg, n(SK[q]), 1152, Y[k] + 26, 28, { 'font-weight': 750, fill: C.muted }); });
     const say = { 1: [`“keys” arrives as u = ${n(v.u)}`, 'This one number sets all three jobs'], 2: [`20 × ${n(v.u)} − 5 = ${n(v.L)}`, 'Multiply by a weight, add a bias'], 3: [`softplus( ${n(v.L)} ) = ln( 1 + exp( ${n(v.L)} ) ) = ${n(v.D)}`, 'Softplus keeps the step Δ above 0'],
-      4: [`exp( ${n(v.D)} × −1 ) = ${n(v.A)}`, `Keep ${Math.round(v.A * 100)}% of the old memory`], 5: [`3 × ${n(v.u)} = ${n(v.B)}`, 'How strongly to write this word'], 6: [`${n(v.D)} × ${n(v.B)} = ${n(v.Bb)}`, 'The same step Δ scales the write'], 7: [`3 × ${n(v.u)} = ${n(v.C)}`, 'How strongly to read the memory'],
+      4: [`Assume A = −1:  exp( ${n(v.D)} × −1 ) = ${n(v.A)}`, `Keep ${Math.round(v.A * 100)}% of the old memory`], 5: [`3 × ${n(v.u)} = ${n(v.B)}`, 'How strongly to write this word'], 6: [`${n(v.D)} × ${n(v.B)} = ${n(v.Bb)}`, 'The same step Δ scales the write'], 7: [`3 × ${n(v.u)} = ${n(v.C)}`, 'How strongly to read the memory'],
       8: [`Same weights, new word: u = ${n(v.u)}  →  Δ = ${n(v.D)}`, `Keep ${Math.round(v.A * 100)}% of the old memory, write almost nothing`] }[Math.min(step, 8)];
     label(svg, say[0], 625, 408, 29, { 'font-weight': 750 }); label(svg, say[1], 625, 450, 26, { 'font-weight': 700, fill: '#b4433a' });
   });
@@ -1036,12 +1126,12 @@
   });
   // page 11: the same u and Δ with three states per feature; state 1 is the single state of page 10
   const NA = [-1, -4, -16], NB = [3, 2, 4], NC = [3, 2, 1], NAME = ['slow', 'medium', 'fast'], NHUE = [C.dark, '#2f7fae', '#b4433a'], SEQ3 = [];
-  SEQ.forEach(({ u, D }, i) => { const h0 = i ? SEQ3[i - 1].h : [0, 0, 0], A = NA.map(q => q2(Math.exp(D * q))), B = NB.map(q => q2(D * q2(q * u))), K = NC.map(q => q2(q * u)), h = h0.map((x, k) => q2(A[k] * x + B[k] * u));
-    SEQ3.push({ u, D, h0, A, B, K, h, y: q2(h.reduce((q, x, k) => q + K[k] * x, 0)) }); });
+  SEQ.forEach(({ u, D }, i) => { const h0 = i ? SEQ3[i - 1].h : [0, 0, 0], A = NA.map(q => q2(Math.exp(D * q))), B = NB.map(q => q2(D * q2(q * u))), Bt = NB.map(q => q2(q * u)), K = NC.map(q => q2(q * u)), h = h0.map((x, k) => q2(A[k] * x + B[k] * u));
+    SEQ3.push({ u, D, h0, A, B, Bt, K, h, y: q2(h.reduce((q, x, k) => q + K[k] * x, 0)) }); });
   live('mamba-three', (svg, step) => {
     if (!step) return;
     const w = step === 1 ? 0 : step <= 5 ? 1 : Math.min(step - 4, 5), v = SEQ3[w], at = w === 1 ? step - 1 : 4, R = k => 48 + k * 68;
-    const X = { h0: 262, A: 412, B: 562, u: 712, h: 868, K: 1018, y: 1178 };
+    const X = { A: 262, h0: 412, B: 562, u: 712, h: 868, K: 1018, y: 1178 };
     const t = (val, x, y, hh, f, e, ink, sw = 2.6) => { el('rect', { x: x - 55, y, width: 110, height: hh, rx: 10, fill: f, stroke: e, 'stroke-width': sw }, svg); if (val != null) label(svg, val, x, y + hh / 2 + 10, 29, { 'font-weight': 800, fill: ink }); };
     const op = (q, x, y = 156) => label(svg, q, x, y, 32, { 'font-weight': 700, fill: C.muted });
     const col = (key, sym, f, e, ink, bar, show = true, sw) => { bar ? barred(svg, sym, X[key], 30, 29) : math(svg, sym, X[key], 30, 29); for (let k = 0; k < 3; k++) t(show ? num(v[key][k]) : null, X[key], R(k), 58, f, e, ink, sw); };
@@ -1055,7 +1145,7 @@
     // word, one line of arithmetic, and the three memories over the sentence
     el('rect', { x: 0, y: 282, width: 250, height: 100, rx: 14, fill: '#f4f6f8' }, svg); label(svg, `Word: “${CW[w]}”`, 20, 324, 30, { 'text-anchor': 'start', 'font-weight': 800, fill: w === 1 ? '#b4433a' : C.ink }); label(svg, `step Δ = ${num(v.D)}`, 20, 364, 25, { 'text-anchor': 'start', 'font-weight': 750, fill: HUE.keep });
     if (at === 2) [0, 1, 2].forEach(k => label(svg, `${NAME[k]}:  exp( ${num(v.D)} × ${num(NA[k], 0)} ) = ${num(v.A[k])}`, 272, 310 + k * 36, 24, { 'text-anchor': 'start', 'font-weight': 700, fill: NHUE[k] }));
-    if (at >= 3) [0, 2].forEach((k, i) => label(svg, `${NAME[k]}:  ${num(v.A[k])} × ${num(v.h0[k])} + ${num(v.B[k])} × ${num(v.u)} = ${num(v.h[k])}`, 0, 420 + i * 36, 24, { 'text-anchor': 'start', 'font-weight': 700, fill: NHUE[k] }));
+    if (at >= 3) [0, 2].forEach((k, i) => label(svg, `${NAME[k]}:  ${num(v.A[k])} × ${num(v.h0[k])} + (${num(v.D)} × ${num(v.Bt[k])}) × ${num(v.u)} = ${num(v.h[k])}`, 0, 420 + i * 36, 22, { 'text-anchor': 'start', 'font-weight': 700, fill: NHUE[k] }));
     const cx = i => 660 + i * 88, cy = q => 430 - q * 170, n = at >= 3 ? w : w - 1;
     el('path', { d: 'M620,430 H1120', stroke: C.line, 'stroke-width': 2 }, svg); label(svg, 'Memory after each word', 870, 290, 24, { 'font-weight': 750 });
     CW.forEach((q, i) => label(svg, q, cx(i), 459, 22, { 'font-weight': 700, fill: i === 1 ? '#b4433a' : i === w ? C.ink : C.muted }));
@@ -1103,7 +1193,7 @@
   };
   live('rate-fig', (svg, step) => rateFig(svg, step));
   live('rate-ovl', (svg, step) => rateFig(svg, step - 4));
-  { const e = document.getElementById('pap'); if (e) marks.push((slide, step) => { if (slide.contains(e)) e.dataset.at = Math.min(step, 3); }); }
+  { const e = document.getElementById('pap'); if (e) marks.push((slide, step) => { if (slide.contains(e)) e.dataset.at = Math.min(step, 4); }); }
   // page 30: the long sentence with W_h = 1 and no gate, and with a forget gate
   live('gate-why', (svg, step) => {
     if (!step) return;

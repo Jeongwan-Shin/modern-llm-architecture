@@ -3,6 +3,32 @@
   const counter = document.getElementById('counter');
   const progress = document.getElementById('progress');
   let index = 0, step = 0;
+  /* ---------- presenter view: ?embed=1 is a silent copy inside presenter.html ---------- */
+  const embed = new URLSearchParams(location.search).has('embed');
+  if (embed) document.documentElement.classList.add('embed');
+  const bc = !embed && 'BroadcastChannel' in window ? new BroadcastChannel('mamba-deck') : null;
+  let presenterWin = null, popKey = null;
+  const titles = slides.map(s => s.dataset.title);
+  function sync() {
+    if (embed) return;
+    const msg = { mdeck: 1, type: 'state', index, step, max: maxStep(slides[index]), total: slides.length, titles, pop: popKey,
+      nextMax: index < slides.length - 1 ? maxStep(slides[index + 1]) : 0 };
+    bc?.postMessage(msg);
+    [presenterWin, window.opener].forEach(w => { try { if (w && !w.closed) w.postMessage(msg, '*'); } catch (e) {} });
+  }
+  function onMessage(d) {
+    if (!d || d.mdeck !== 1) return;
+    if (embed && d.type === 'show') { go(d.index, d.step); if (d.pop) openPaper(d.pop); return; }
+    if (embed || d.type !== 'cmd') return;
+    if (d.action === 'next') next(); else if (d.action === 'prev') prev(); else if (d.action === 'goto') go(d.index, d.step || 0); else if (d.action === 'close') closePaper();
+    sync(); // 'hello' and every command get the current state back
+  }
+  bc && (bc.onmessage = e => onMessage(e.data));
+  window.addEventListener('message', e => onMessage(e.data));
+  function openPresenter() {
+    if (presenterWin && !presenterWin.closed) { presenterWin.focus(); return; }
+    presenterWin = window.open('presenter.html', 'mamba-presenter', 'width=1440,height=900');
+  }
 
   const maxStep = s => Math.max(0, ...[...s.querySelectorAll('[data-step]')].map(e => +e.dataset.step));
   const pad = n => String(n).padStart(2, '0');
@@ -19,6 +45,7 @@
     document.getElementById('next').disabled = document.getElementById('finish').disabled = index === slides.length - 1 && step === maxStep(s);
     const hash = `#/${index + 1}`;
     if (location.hash !== hash) history.replaceState(null, '', hash);
+    sync();
   }
 
   function go(i, s = 0) {
@@ -76,12 +103,12 @@
         ${p.note ? `<p class="pop-note">${esc(p.note)}</p>` : ''}</div>
       </li>`).join('');
     lastFocus = from || document.activeElement;
-    pop.hidden = false;
+    pop.hidden = false; popKey = key; sync();
     document.getElementById('pop-close').focus({ preventScroll: true });
   }
   function closePaper() {
     if (pop.hidden) return;
-    pop.hidden = true;
+    pop.hidden = true; popKey = null; sync();
     lastFocus?.focus?.({ preventScroll: true });
   }
   const clickableAt = target => {
@@ -96,6 +123,7 @@
     if (!e.target.closest('.pop-card')) closePaper();
   });
   document.getElementById('deck').addEventListener('click', e => {
+    if (embed) return;
     const g = e.target.closest?.('[data-goto]');
     if (g) { goSection(g.dataset.goto); return; }
     const c = clickableAt(e.target);
@@ -108,8 +136,10 @@
     else document.getElementById('shell').requestFullscreen?.();
   }
 
+  document.getElementById('presenter-open')?.addEventListener('click', openPresenter);
   document.addEventListener('keydown', e => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.metaKey || e.ctrlKey || e.altKey || embed) return;
+    if ((e.key === 'p' || e.key === 'P') && pop.hidden) { openPresenter(); return; }
     if (!pop.hidden) { if (e.key === 'Escape') { e.preventDefault(); closePaper(); } return; }
     if (e.key === 'Enter' && document.activeElement?.dataset?.goto) { e.preventDefault(); goSection(document.activeElement.dataset.goto); return; }
     if (e.key === 'Enter' && clickableAt(document.activeElement)) { e.preventDefault(); openPaper(document.activeElement.dataset.key, document.activeElement); return; }
@@ -123,7 +153,7 @@
   let touchX = null;
   document.addEventListener('touchstart', e => { touchX = e.touches[0].clientX; }, { passive: true });
   document.addEventListener('touchend', e => {
-    if (touchX == null) return;
+    if (touchX == null || embed) return;
     const dx = e.changedTouches[0].clientX - touchX; touchX = null;
     if (Math.abs(dx) > 50 && pop.hidden) (dx < 0 ? next : prev)();
   });
@@ -142,5 +172,6 @@
     const q = new URLSearchParams(location.search);
     go(n ? n - 1 : 0, q.has('full') ? 'end' : +q.get('step') || 0);
     if (q.get('pop')) openPaper(q.get('pop'));
+    if (embed) parent.postMessage({ mdeck: 1, type: 'ready' }, '*');
   });
 })();

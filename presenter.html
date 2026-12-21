@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Presenter · How Should a Model Remember the Past?</title>
+  <link rel="icon" href="assets/dgist.png">
+  <style>
+    :root { --ink: #e8eef5; --muted: #8fa3b8; --line: #2a3a4c; --panel: #16222f; --bg: #0d1722; --amber: #dca52a; --blue: #418cb6; }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; background: var(--bg); color: var(--ink); font-family: Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Segoe UI', sans-serif; }
+    body { display: grid; grid-template-rows: auto 1fr; gap: 12px; padding: 14px 18px 16px; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+
+    /* top bar */
+    .bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; }
+    .where { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+    .where b { font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .where span { font-size: 18px; font-weight: 650; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .timer { display: flex; align-items: center; gap: 8px; }
+    .timer output { min-width: 128px; text-align: center; font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+    .timer output.run { color: #8fd39a; }
+    .chip { height: 34px; min-width: 38px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-size: 15px; font-weight: 700; }
+    .chip:hover { border-color: var(--blue); }
+    .clock { justify-self: end; font-size: 22px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+    /* main area */
+    main { min-height: 0; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 18px; }
+    .col { min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+    .lab { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 14px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+    .lab em { font-style: normal; letter-spacing: 0; text-transform: none; font-size: 15px; font-weight: 700; color: var(--amber); }
+    .screen { position: relative; width: 100%; aspect-ratio: 16 / 9; flex: none; border-radius: 6px; overflow: hidden; background: #fff; box-shadow: 0 0 0 1px var(--line); }
+    .screen iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
+    .screen .hit { position: absolute; inset: 0; cursor: pointer; }
+    .screen.now { box-shadow: 0 0 0 3px var(--amber); }
+    .end { position: absolute; inset: 0; display: none; place-items: center; background: #1b2836; color: var(--muted); font-size: 22px; font-weight: 700; }
+    .screen.over .end { display: grid; }
+    .dots { display: flex; flex-wrap: wrap; gap: 5px; min-height: 12px; }
+    .dots i { width: 12px; height: 12px; border-radius: 50%; background: #2a3a4c; } .dots i.on { background: var(--amber); }
+
+    /* notes */
+    .notes { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+    .notes-head { display: flex; align-items: center; gap: 6px; }
+    .notes-head .lab { flex: 1; }
+    textarea { flex: 1; min-height: 0; width: 100%; resize: none; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); font: 500 var(--fs, 22px)/1.5 inherit; font-family: inherit; outline: none; }
+    textarea:focus { border-color: var(--amber); }
+    textarea::placeholder { color: #5b6f84; }
+    .save { font-size: 13px; font-weight: 650; color: var(--muted); } .save.ok { color: #8fd39a; } .save.warn { color: #f0b35a; }
+
+    /* bottom */
+    .foot { display: flex; align-items: center; gap: 10px; margin-top: 6px; } .foot .nav { flex: 1; max-width: 220px; height: 54px; font-size: 20px; }
+    .nav { height: 46px; min-width: 120px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 18px; font-weight: 800; }
+    .nav.go { background: #1f4d74; border-color: var(--blue); }
+    .hint { margin: auto 0 0; font-size: 13px; line-height: 1.8; color: var(--muted); }
+    .hint kbd { padding: 1px 6px; border: 1px solid var(--line); border-radius: 4px; font: inherit; }
+    .lost { position: fixed; inset: auto 18px 18px auto; max-width: 460px; padding: 14px 16px; border-radius: 10px; background: #3a2a12; border: 1px solid var(--amber); font-size: 15px; line-height: 1.45; }
+    .lost[hidden] { display: none; }
+    .lost button { margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <header class="bar">
+    <div class="where"><b id="num">– / –</b><span id="title">Waiting for the slides…</span></div>
+    <div class="timer"><button class="chip" id="t-go" title="Start or pause the timer">▶</button><output id="t-out">00:00</output><button class="chip" id="t-reset" title="Reset the timer">↺</button></div>
+    <div class="clock" id="clock"></div>
+  </header>
+
+  <main>
+    <section class="col">
+      <div class="lab">Now <em id="click"></em></div>
+      <div class="screen now"><iframe id="f-now" title="Current slide" tabindex="-1"></iframe><div class="hit" id="hit" title="Click: next"></div></div>
+      <div class="dots" id="dots"></div>
+      <div class="foot"><button class="nav" id="prev">‹ Back</button><button class="nav go" id="next">Next ›</button></div>
+      <p class="hint"><kbd>→</kbd> <kbd>Space</kbd> next · <kbd>←</kbd> back · while typing notes: <kbd>PgDn</kbd> <kbd>PgUp</kbd> · <kbd>Esc</kbd> leaves the notes · a clicker works too</p>
+    </section>
+    <section class="col">
+      <div class="lab">Next <em id="next-what"></em></div>
+      <div class="screen" id="s-next"><iframe id="f-next" title="Next slide" tabindex="-1"></iframe><div class="end">End of the presentation</div></div>
+      <div class="notes">
+        <div class="notes-head"><div class="lab">Notes</div>
+          <button class="chip" id="fs-down" title="Smaller text">A−</button><button class="chip" id="fs-up" title="Larger text">A+</button>
+          <button class="chip" id="exp" title="Download all notes as notes.json">Export</button><button class="chip" id="imp" title="Load notes from a notes.json file">Import</button><input type="file" id="imp-f" accept=".json,application/json" hidden>
+        </div>
+        <textarea id="notes" placeholder="Notes for this slide. They are saved as you type." spellcheck="false"></textarea>
+        <div class="save" id="save">&nbsp;</div>
+      </div>
+    </section>
+  </main>
+
+
+  <div class="lost" id="lost" hidden>The slide window is not connected. Open the slides from here, then move that window to the projector and press <b>F</b> for full screen.<br><button class="chip" id="open-deck">Open the slides</button></div>
+
+  <script>
+  (function () {
+    const $ = id => document.getElementById(id);
+    const bc = 'BroadcastChannel' in window ? new BroadcastChannel('mamba-deck') : null;
+    let deckWin = window.opener || null, st = null, ready = { now: false, next: false };
+
+    /* ---------- talking to the slide window ---------- */
+    function send(action, extra) {
+      const msg = Object.assign({ mdeck: 1, type: 'cmd', action }, extra);
+      bc?.postMessage(msg);
+      try { if (deckWin && !deckWin.closed) deckWin.postMessage(msg, '*'); } catch (e) {}
+    }
+    function onMessage(e) {
+      const d = e.data; if (!d || d.mdeck !== 1) return;
+      if (d.type === 'ready') { // a preview finished loading: show the right state in it
+        if (e.source === $('f-now').contentWindow) ready.now = true;
+        if (e.source === $('f-next').contentWindow) ready.next = true;
+        if (st) show(); return;
+      }
+      if (d.type !== 'state') return;
+      if (e.source && e.source !== window && !deckWin) deckWin = e.source;
+      const changed = !st || st.index !== d.index || st.step !== d.step || st.pop !== d.pop;
+      st = d; $('lost').hidden = true;
+      if (changed) { show(); if (!timer.started) timer.start(); }
+    }
+    bc && (bc.onmessage = onMessage);
+    window.addEventListener('message', onMessage);
+
+    /* ---------- the two previews ---------- */
+    const nextState = s => s.step < s.max ? { index: s.index, step: s.step + 1, click: true } : s.index < s.total - 1 ? { index: s.index + 1, step: 0 } : null;
+    function post(frame, index, step, pop) { frame.contentWindow?.postMessage({ mdeck: 1, type: 'show', index, step, pop }, '*'); }
+    function show() {
+      const s = st, n = nextState(s), pad = x => String(x).padStart(2, '0');
+      $('num').textContent = `${pad(s.index + 1)} / ${pad(s.total)}`;
+      $('title').textContent = s.titles[s.index];
+      $('click').textContent = s.max ? `click ${s.step} of ${s.max}` : '';
+      $('dots').innerHTML = Array.from({ length: s.max }, (_, i) => `<i class="${i < s.step ? 'on' : ''}"></i>`).join('');
+      $('next-what').textContent = !n ? '' : n.click ? `click ${n.step} on this slide` : `slide ${n.index + 1} · ${s.titles[n.index]}`;
+      $('s-next').classList.toggle('over', !n);
+      if (ready.now) post($('f-now'), s.index, s.step, s.pop);
+      if (ready.next && n) post($('f-next'), n.index, n.step, null);
+      loadNote();
+    }
+    $('f-now').src = 'index.html?embed=1';
+    $('f-next').src = 'index.html?embed=1';
+
+    /* ---------- moving ---------- */
+    const next = () => send('next'), prev = () => send('prev');
+    $('next').onclick = next; $('prev').onclick = prev; $('hit').onclick = next;
+    document.addEventListener('keydown', e => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const typing = e.target === $('notes');
+      if (e.key === 'Escape' && typing) { $('notes').blur(); return; }
+      if (['PageDown'].includes(e.key) || (!typing && ['ArrowRight', 'ArrowDown', ' ', 'Enter'].includes(e.key))) { e.preventDefault(); next(); }
+      else if (['PageUp'].includes(e.key) || (!typing && ['ArrowLeft', 'ArrowUp', 'Backspace'].includes(e.key))) { e.preventDefault(); prev(); }
+    });
+
+    /* ---------- timer and clock ---------- */
+    const timer = { t0: 0, acc: 0, run: false, started: false,
+      start() { if (this.run) return; this.t0 = Date.now(); this.run = this.started = true; paint(); },
+      pause() { if (!this.run) return; this.acc += Date.now() - this.t0; this.run = false; paint(); },
+      reset() { this.acc = 0; this.t0 = Date.now(); paint(); },
+      ms() { return this.acc + (this.run ? Date.now() - this.t0 : 0); } };
+    function paint() {
+      const s = Math.floor(timer.ms() / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, pad = x => String(x).padStart(2, '0');
+      $('t-out').textContent = (h ? h + ':' : '') + pad(m) + ':' + pad(s % 60); $('t-out').classList.toggle('run', timer.run);
+      $('t-go').textContent = timer.run ? '❚❚' : '▶';
+      $('clock').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+    $('t-go').onclick = () => timer.run ? timer.pause() : timer.start(); $('t-reset').onclick = () => timer.reset();
+    setInterval(paint, 500); paint();
+
+    /* ---------- notes: one per slide, keyed by the slide title so moving slides keeps them ---------- */
+    const LS = 'mamba-deck-notes', served = location.protocol.startsWith('http');
+    let notes = {}, saveT = null;
+    try { notes = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) {}
+    const status = (t, c) => { $('save').textContent = t; $('save').className = 'save ' + (c || ''); };
+    if (served) fetch('notes.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
+      if (j && typeof j === 'object') { notes = Object.assign({}, j, unsaved()); localStorage.setItem(LS, JSON.stringify(notes)); if (st) loadNote(); status('Loaded from notes.json', 'ok'); }
+    }).catch(() => {});
+    function unsaved() { try { return JSON.parse(localStorage.getItem(LS + '-pending') || '{}'); } catch (e) { return {}; } }
+    const key = () => st ? st.titles[st.index] : null;
+    function loadNote() { const k = key(); if (!k) return; if (document.activeElement !== $('notes') || $('notes').dataset.k !== k) { $('notes').value = notes[k] || ''; $('notes').dataset.k = k; } }
+    $('notes').addEventListener('input', () => {
+      const k = $('notes').dataset.k; if (!k) return;
+      const v = $('notes').value; if (v.trim()) notes[k] = v; else delete notes[k];
+      localStorage.setItem(LS, JSON.stringify(notes));
+      const p = unsaved(); p[k] = v; localStorage.setItem(LS + '-pending', JSON.stringify(p));
+      status('Saving…'); clearTimeout(saveT); saveT = setTimeout(save, 700);
+    });
+    function save() {
+      if (!served) { status('Saved in this browser. Use Export to keep a file.', 'warn'); return; }
+      fetch('notes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(notes) })
+        .then(r => { if (!r.ok) throw 0; localStorage.removeItem(LS + '-pending'); status('Saved to notes.json · ' + new Date().toLocaleTimeString(), 'ok'); })
+        .catch(() => status('Saved in this browser only (the server did not take the file). Use Export.', 'warn'));
+    }
+    $('exp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(notes, null, 2)], { type: 'application/json' })); a.download = 'notes.json'; a.click(); };
+    $('imp').onclick = () => $('imp-f').click();
+    $('imp-f').onchange = () => { const f = $('imp-f').files[0]; if (!f) return; f.text().then(t => { const j = JSON.parse(t); if (j && typeof j === 'object') { notes = j; localStorage.setItem(LS, JSON.stringify(notes)); $('notes').dataset.k = ''; loadNote(); save(); } }).catch(() => status('That file is not a notes file.', 'warn')); $('imp-f').value = ''; };
+    let fs = +localStorage.getItem(LS + '-fs') || 22;
+    const setFs = v => { fs = Math.min(40, Math.max(14, v)); document.documentElement.style.setProperty('--fs', fs + 'px'); localStorage.setItem(LS + '-fs', fs); };
+    $('fs-up').onclick = () => setFs(fs + 2); $('fs-down').onclick = () => setFs(fs - 2); setFs(fs);
+
+    /* ---------- finding the slide window ---------- */
+    send('hello');
+    setTimeout(() => { if (!st) $('lost').hidden = false; }, 1500);
+    $('open-deck').onclick = () => { deckWin = window.open('index.html', 'mamba-audience'); setTimeout(() => send('hello'), 1200); };
+  })();
+  </script>
+</body>
+</html>
